@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Personal - URIA 23 Trujillo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            700: '#16202e',
+                            800: '#0f1620',
+                            900: '#0a0f16',
+                            950: '#060a0f',
+                        },
+                        tactical: {
+                            cyan: '#00d2ff',
+                            panel: '#0e151f',
+                            border: '#1d2b3b',
+                        },
+                        gold: {
+                            400: '#f5b82e',
+                            500: '#d99b1e',
+                            600: '#b87d14',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #070b11;
+            background-image:
+                linear-gradient(to right, rgba(0, 210, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 210, 255, 0.04) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        .kpi-orb {
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            flex-shrink: 0;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; background-image: none !important; color: #0f172a !important; }
+            .print-only { display: block !important; }
+            table { font-size: 11px !important; color: #0f172a !important; }
+            th, td { padding: 6px 8px !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col">
+
+    <!-- FRANJA SUPERIOR DE CLASIFICACIÓN -->
+    <div class="bg-[#041d24] border-b border-cyan-500/40 px-4 py-1 flex items-center justify-between text-[10px] font-mono tracking-widest text-cyan-300 uppercase no-print">
+        <span>RESTRINGIDO // URIA-23 // SISTEMA DE GESTIÓN DE PERSONAL</span>
+        <span id="topClockDate">URIA 23 TRUJILLO</span>
+    </div>
+
+    <div class="flex flex-1 min-h-0">
+        <!-- BARRA LATERAL IZQUIERDA (ESTILO TÁCTICO) -->
+        <aside class="hidden lg:flex w-60 flex-col bg-[#080d14] border-r border-slate-800/90 shrink-0 no-print">
+            <div class="p-5 border-b border-slate-800/80 flex flex-col items-center text-center">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-cyan-500/10 border border-amber-400/50 flex items-center justify-center text-amber-400 shadow-[0_0_20px_rgba(245,184,46,0.18)] mb-3">
+                    <i data-lucide="shield" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-sm font-extrabold font-mono tracking-widest text-amber-400">URIA-23</h2>
+                <p class="text-[10px] font-mono text-slate-400 leading-tight mt-1">
+                    Unidad Regional de Inteligencia Antidrogas<br>Trujillo
+                </p>
+            </div>
+
+            <nav class="flex-1 p-3 space-y-1 font-mono text-[11px] uppercase tracking-wider">
+                <button onclick="filterByCard('Todos')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 font-bold text-left transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    Dashboard
+                </button>
+                <button onclick="filterByCard('De Servicio')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+                    De Servicio
+                </button>
+                <button onclick="filterByCard('De Permiso')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-amber-300 hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="calendar-off" class="w-4 h-4 text-amber-400"></i>
+                    De Permiso
+                </button>
+                <div class="pt-3 pb-1 px-3 text-[9px] text-slate-500 tracking-widest">Despliegue Operativo</div>
+                <button onclick="filterByCard('PAC Agua Viva')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    PAC Agua Viva
+                </button>
+                <button onclick="filterByCard('PAC Buenavista')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    PAC Buenavista
+                </button>
+                <button onclick="filterByCard('PAC La Vega')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-400"></i>
+                    PAC La Vega
+                </button>
+                <button onclick="filterByCard('Aeropuerto de Carvajal')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="plane" class="w-3.5 h-3.5 text-purple-400"></i>
+                    Aeropuerto
+                </button>
+                <button onclick="filterByCard('Curso Guía Canino')" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/60 text-left transition">
+                    <i data-lucide="award" class="w-3.5 h-3.5 text-blue-400"></i>
+                    Guía Canino
+                </button>
+            </nav>
+
+            <div class="p-3 border-t border-slate-800/80 space-y-2">
+                <button onclick="openSummaryModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 font-mono text-[11px] font-bold uppercase tracking-wider transition">
+                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                    Resumen Unidad
+                </button>
+                <button onclick="resetToDefaultData()" title="Restaurar lista oficial de 30 efectivos" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 font-mono text-[10px] uppercase tracking-wider transition">
+                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                    Restaurar 30
+                </button>
+            </div>
+        </aside>
+
+        <!-- ÁREA PRINCIPAL DERECHA -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- ENCABEZADO SUPERIOR -->
+            <header class="bg-[#0a1019]/90 backdrop-blur-md border-b border-slate-800/90 px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+                <div class="flex items-center gap-3">
+                    <div class="lg:hidden w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-extrabold font-mono tracking-widest text-slate-100 uppercase flex items-center gap-2 flex-wrap">
+                            URIA 23 TRUJILLO
+                            <span id="syncStatusBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Conectando...
+                            </span>
+                        </h1>
+                        <p class="text-[11px] font-mono text-cyan-400/80 uppercase tracking-wider">Comando Nacional Antidrogas // Control de Personal</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-[#061018] font-mono font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,210,255,0.25)] transition">
+                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                        Registrar
+                    </button>
+                    <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111924] hover:bg-[#182332] text-slate-200 font-mono font-semibold text-xs uppercase tracking-wider border border-slate-700 transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i>
+                        CSV
+                    </button>
+                    <button onclick="printReport()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111924] hover:bg-[#182332] text-slate-200 font-mono font-semibold text-xs uppercase tracking-wider border border-slate-700 transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-cyan-400"></i>
+                        Imprimir
+                    </button>
+                    <button onclick="openSummaryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111924] hover:bg-[#182332] text-amber-300 font-mono font-semibold text-xs uppercase tracking-wider border border-amber-500/40 transition">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        Resumen
+                    </button>
+                </div>
+            </header>
+
+            <!-- ENCABEZADO SOLO PARA IMPRESIÓN -->
+            <div class="print-only p-4 text-center border-b-2 border-slate-800 mb-4">
+                <h1 class="text-lg font-extrabold uppercase">URIA 23 TRUJILLO — Relación y Parte de Personal</h1>
+                <p class="text-xs text-slate-600" id="printDate"></p>
+            </div>
+
+            <!-- CONTENIDO PRINCIPAL -->
+            <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+                <!-- TARJETAS KPI -->
+                <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3 no-print" id="kpiContainer"></section>
+
+                <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+                <section class="bg-[#0e151f]/95 rounded-xl border border-slate-800 p-3.5 flex flex-col md:flex-row gap-3 items-stretch md:items-center no-print shadow-lg">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-cyan-400/70 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="searchInput" type="text" oninput="renderTable()" placeholder="Buscar por nombre, apellido, cédula o jerarquía..."
+                            class="w-full pl-9 pr-4 py-2 rounded-lg bg-[#070b11] border border-slate-700 text-slate-100 placeholder-slate-500 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400">
+                    </div>
+                    <select id="locationFilter" onchange="renderTable()" class="px-3 py-2 rounded-lg bg-[#070b11] border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        <option value="Todos">Todas las asignaciones</option>
+                        <option value="De Servicio">Solo De Servicio</option>
+                        <option value="De Permiso">Solo De Permiso</option>
+                        <option value="PAC Agua Viva">PAC Agua Viva</option>
+                        <option value="PAC Buenavista">PAC Buenavista</option>
+                        <option value="PAC La Vega">PAC La Vega</option>
+                        <option value="Aeropuerto de Carvajal">Aeropuerto de Carvajal</option>
+                        <option value="Curso Guía Canino">Curso Guía Canino</option>
+                        <option value="Sin asignar">Sin asignar</option>
+                    </select>
+                    <select id="rankFilter" onchange="renderTable()" class="px-3 py-2 rounded-lg bg-[#070b11] border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        <option value="Todos">Todas las jerarquías</option>
+                    </select>
+                    <button onclick="clearFilters()" class="px-3 py-2 rounded-lg text-xs font-mono uppercase tracking-wider font-semibold text-slate-300 hover:text-cyan-300 hover:bg-slate-800 border border-slate-700 transition">
+                        Limpiar
+                    </button>
+                </section>
+
+                <!-- TABLA DE PERSONAL -->
+                <section class="bg-[#0e151f]/95 rounded-xl border border-slate-800 overflow-hidden shadow-xl">
+                    <div class="px-5 py-3 bg-[#0a1019] border-b border-slate-800 flex items-center justify-between">
+                        <h2 class="text-xs font-bold font-mono uppercase tracking-widest text-cyan-400 flex items-center gap-2">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                            Relación de Personal Activo
+                        </h2>
+                        <span id="tableCount" class="text-[11px] font-mono font-semibold text-slate-400">0 registros</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#080d14] text-cyan-300/80 text-[10px] font-mono uppercase tracking-widest border-b border-slate-800">
+                                    <th class="px-4 py-3 font-semibold">#</th>
+                                    <th class="px-4 py-3 font-semibold">Jerarquía</th>
+                                    <th class="px-4 py-3 font-semibold">Apellidos y Nombres</th>
+                                    <th class="px-4 py-3 font-semibold">Cédula</th>
+                                    <th class="px-4 py-3 font-semibold">Asignación</th>
+                                    <th class="px-4 py-3 font-semibold">Situación / Tiempo</th>
+                                    <th class="px-4 py-3 font-semibold text-right no-print">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="personnelTableBody" class="divide-y divide-slate-800/80 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="emptyState" class="hidden py-12 text-center text-slate-500">
+                        <i data-lucide="user-x" class="w-10 h-10 mx-auto mb-2 text-slate-600"></i>
+                        <p class="font-mono text-xs uppercase tracking-wider">No se encontró personal con los filtros actuales</p>
+                    </div>
+                </section>
+            </main>
+
+            <!-- PIE DE PÁGINA -->
+            <footer class="py-3 text-center text-[10px] font-mono uppercase tracking-widest text-slate-500 border-t border-slate-800/60 no-print">
+                URIA 23 Trujillo // Sistema en línea sincronizado con Firebase
+            </footer>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTRAR / EDITAR PERSONAL -->
+    <div id="personnelModal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-200">
+            <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between border-b-2 border-gold-500">
+                <h3 id="modalTitle" class="font-bold text-base">Registrar Personal</h3>
+                <button onclick="closeModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="savePersonnel(event)" class="p-5 space-y-4">
+                <input type="hidden" id="editId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Jerarquía / Grado *</label>
+                        <select id="rankSelect" onchange="toggleCustomRank()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                            <option value="SM1">SM1</option>
+                            <option value="SM2">SM2</option>
+                            <option value="SM3">SM3</option>
+                            <option value="S1">S1</option>
+                            <option value="S2">S2</option>
+                            <option value="Otro">Otro...</option>
+                        </select>
+                        <input id="customRank" type="text" placeholder="Especifique jerarquía" class="hidden mt-2 w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Cédula de Identidad *</label>
+                        <input id="cedula" type="text" required placeholder="V-14.483.146" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Apellidos *</label>
+                        <input id="lastName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombres *</label>
+                        <input id="firstName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Asignación *</label>
+                        <select id="location" onchange="toggleLeaveFieldsInModal()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                            <option value="PAC Agua Viva">PAC Agua Viva</option>
+                            <option value="PAC Buenavista">PAC Buenavista</option>
+                            <option value="PAC La Vega">PAC La Vega</option>
+                            <option value="Aeropuerto de Carvajal">Aeropuerto de Carvajal</option>
+                            <option value="Curso Guía Canino">Curso Guía Canino</option>
+                            <option value="De Permiso">De Permiso</option>
+                            <option value="Sin asignar">Sin asignar</option>
+                        </select>
+                    </div>
+                    <div id="assignDateGroup">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Inicio de Servicio</label>
+                        <input id="assignDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700">
+                    </div>
+                </div>
+                <div id="leaveFieldsGroup" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 bg-amber-50 border border-amber-200 p-3 rounded-xl">
+                    <div>
+                        <label class="block text-xs font-bold text-amber-800 mb-1">Desde</label>
+                        <input id="leaveStart" type="date" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-800 mb-1">Hasta</label>
+                        <input id="leaveEnd" type="date" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-amber-800 mb-1">Motivo</label>
+                        <input id="leaveReason" type="text" placeholder="Permiso Navideño" class="w-full px-2 py-1.5 rounded-lg border border-amber-300 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Observaciones</label>
+                    <input id="notes" type="text" placeholder="Opcional" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-bold bg-navy-900 hover:bg-navy-800 text-white shadow">Guardar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL RÁPIDO: DAR PERMISO -->
+    <div id="giveLeaveModal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div class="bg-amber-600 text-white px-5 py-3 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="calendar-off" class="w-4 h-4"></i> Asignar Permiso</h3>
+                <button onclick="closeLeaveModal()" class="text-amber-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitQuickLeave(event)" class="p-5 space-y-4">
+                <input type="hidden" id="quickLeaveId">
+                <p id="quickLeavePersonName" class="text-sm font-bold text-navy-900 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inicio *</label>
+                        <input id="quickLeaveStart" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Retorno *</label>
+                        <input id="quickLeaveEnd" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Motivo</label>
+                    <select id="quickLeaveReason" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <option value="Permiso Navideño">Permiso Navideño</option>
+                        <option value="Ordinario">Ordinario</option>
+                        <option value="Médico">Médico</option>
+                        <option value="Vacaciones">Vacaciones</option>
+                        <option value="Comisión">Comisión</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeLeaveModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white">Confirmar Permiso</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL RÁPIDO: REINCORPORAR -->
+    <div id="returnServiceModal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+            <div class="bg-emerald-700 text-white px-5 py-3 flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> Finalizar Permiso / Reincorporar</h3>
+                <button onclick="closeReturnModal()" class="text-emerald-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="submitReturnService(event)" class="p-5 space-y-4">
+                <input type="hidden" id="returnPersonId">
+                <p id="returnPersonName" class="text-sm font-bold text-navy-900 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></p>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Asignar a *</label>
+                    <select id="returnLocationSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <option value="PAC Agua Viva">PAC Agua Viva</option>
+                        <option value="PAC Buenavista">PAC Buenavista</option>
+                        <option value="PAC La Vega">PAC La Vega</option>
+                        <option value="Aeropuerto de Carvajal">Aeropuerto de Carvajal</option>
+                        <option value="Curso Guía Canino">Curso Guía Canino</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeReturnModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-emerald-700 hover:bg-emerald-800 text-white">Reincorporar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 border border-slate-200">
+            <h3 id="confirmTitle" class="font-bold text-navy-900 text-base mb-1">Confirmar</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-700 text-white">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-navy-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-sm font-medium no-print">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMessage">Guardado</span>
+    </div>
+
+    <!-- MODAL: RESUMEN DEL ESTADO DE LA UNIDAD -->
+    <div id="summaryModal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between border-b-2 border-gold-500 no-print">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-5 h-5 text-gold-400"></i>
+                    Resumen del Estado de la Unidad
+                </h3>
+                <button onclick="closeSummaryModal()" class="text-slate-300 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="summaryContent" class="p-6 overflow-y-auto space-y-5 text-slate-800"></div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 no-print">
+                <button onclick="closeSummaryModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200">Cerrar</button>
+                <button onclick="printUnitSummary()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-bold bg-navy-900 hover:bg-navy-800 text-white shadow">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    Imprimir Resumen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // CONFIGURACIÓN DE LA NUBE Y CONSTANTES
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'uria-23-trujillo';
+        const firebaseConfig = {
+            apiKey: "AIzaSyASUbGmwRNSK_Yc4cEy389f2qthYz8hDCQ",
+            authDomain: "uria-23-trujillo.firebaseapp.com",
+            projectId: "uria-23-trujillo",
+            storageBucket: "uria-23-trujillo.firebasestorage.app",
+            messagingSenderId: "457877673603",
+            appId: "1:457877673603:web:1bd298926810b94c536db6"
+        };
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isSeeded = false;
+
+        const ACTIVE_LOCATIONS = [
+            'PAC Agua Viva',
+            'PAC Buenavista',
+            'PAC La Vega',
+            'Aeropuerto de Carvajal',
+            'Curso Guía Canino'
+        ];
+
+        function getRelativeDate(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // BASE DE DATOS INICIAL (30 EFECTIVOS URIA-23 TRUJILLO)
+        const DEFAULT_DATA = [
+            // PERMISO NAVIDEÑO (14)
+            { id: '1', rank: 'SM1', lastName: 'Freites Castillo', firstName: 'Emilio', cedula: 'V-14.483.146', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '2', rank: 'SM1', lastName: 'Piñeros Buitrago', firstName: 'Jahnson', cedula: 'V-16.229.754', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '3', rank: 'SM2', lastName: 'Perez Suárez', firstName: 'Tilano', cedula: 'V-18.096.281', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '4', rank: 'SM2', lastName: 'Pabón Vargas', firstName: 'Luis', cedula: 'V-19.522.126', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '5', rank: 'SM2', lastName: 'Rosales Morillo', firstName: 'Xavier', cedula: 'V-20.430.164', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '6', rank: 'SM2', lastName: 'Laguna Rivas', firstName: 'Carlos', cedula: 'V-18.458.642', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '7', rank: 'SM2', lastName: 'Ortega Rivas', firstName: 'Charlis', cedula: 'V-20.516.744', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '8', rank: 'SM3', lastName: 'Pacheco Yovera', firstName: 'Greidy', cedula: 'V-27.011.711', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '9', rank: 'S1', lastName: 'Pérez Terán', firstName: 'Johan Vicente', cedula: 'V-29.541.359', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '10', rank: 'SM3', lastName: 'Villalobos Otálora', firstName: 'Roberto', cedula: 'V-25.816.912', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '11', rank: 'S1', lastName: 'Velis Ballesteros', firstName: 'Jesús', cedula: 'V-25.875.166', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '12', rank: 'S1', lastName: 'Godoy Azuaje', firstName: 'Dainer', cedula: 'V-30.437.863', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '13', rank: 'S2', lastName: 'Terán Vargas', firstName: 'Carlos', cedula: 'V-27.029.778', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            { id: '14', rank: 'S2', lastName: 'Pinto Perez', firstName: 'Ricardo', cedula: 'V-32.676.967', location: 'De Permiso', assignDate: '', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
+            // AEROPUERTO DE CARVAJAL (5)
+            { id: '15', rank: 'S1', lastName: 'Hernández Parra', firstName: 'Derian', cedula: 'V-27.250.719', location: 'Aeropuerto de Carvajal', assignDate: getRelativeDate(-15), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '16', rank: 'S1', lastName: 'Barrios Caldera', firstName: 'Ever', cedula: 'V-28.465.907', location: 'Aeropuerto de Carvajal', assignDate: getRelativeDate(-15), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '17', rank: 'S2', lastName: 'Ruiz Cotua', firstName: 'Eduard', cedula: 'V-31.734.591', location: 'Aeropuerto de Carvajal', assignDate: getRelativeDate(-15), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '18', rank: 'S2', lastName: 'Salon Mavare', firstName: 'Luis Alejandro', cedula: 'V-27.350.031', location: 'Aeropuerto de Carvajal', assignDate: getRelativeDate(-15), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '19', rank: 'S2', lastName: 'Ontiveros Guerra', firstName: 'David', cedula: 'V-26.802.223', location: 'Aeropuerto de Carvajal', assignDate: getRelativeDate(-15), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            // PAC AGUA VIVA (4)
+            { id: '20', rank: 'SM3', lastName: 'Jaimes Esteves', firstName: 'Javier', cedula: 'V-19.926.093', location: 'PAC Agua Viva', assignDate: getRelativeDate(-12), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '21', rank: 'SM3', lastName: 'Cuicas Primera', firstName: 'Yenifer', cedula: 'V-20.456.976', location: 'PAC Agua Viva', assignDate: getRelativeDate(-12), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '22', rank: 'S1', lastName: 'Hidalgo Cabezas', firstName: 'Luis', cedula: 'V-26.451.197', location: 'PAC Agua Viva', assignDate: getRelativeDate(-12), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '23', rank: 'S2', lastName: 'Perdomo Nahar', firstName: 'Jose Alfredo', cedula: 'V-31.621.936', location: 'PAC Agua Viva', assignDate: getRelativeDate(-12), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            // PAC LA VEGA (2)
+            { id: '24', rank: 'SM3', lastName: 'Rivas Molina', firstName: 'Rafael', cedula: 'V-20.832.964', location: 'PAC La Vega', assignDate: getRelativeDate(-10), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '25', rank: 'S2', lastName: 'Ballesteros Perdomo', firstName: 'Tomás', cedula: 'V-26.056.006', location: 'PAC La Vega', assignDate: getRelativeDate(-10), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            // PAC BUENAVISTA (3)
+            { id: '26', rank: 'SM2', lastName: 'Cuero Ayala', firstName: 'Javier', cedula: 'V-19.901.292', location: 'PAC Buenavista', assignDate: getRelativeDate(-14), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '27', rank: 'S1', lastName: 'Rodríguez Cardoza', firstName: 'Edwin', cedula: 'V-30.664.675', location: 'PAC Buenavista', assignDate: getRelativeDate(-14), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '28', rank: 'S2', lastName: 'Perez Carmona', firstName: 'Jhosjuan', cedula: 'V-26.610.077', location: 'PAC Buenavista', assignDate: getRelativeDate(-14), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            // CURSO GUÍA CANINO (2)
+            { id: '29', rank: 'S2', lastName: 'García Mendoza', firstName: 'Yonathan', cedula: 'V-31.242.929', location: 'Curso Guía Canino', assignDate: getRelativeDate(-20), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
+            { id: '30', rank: 'S2', lastName: 'Sánchez Peña', firstName: 'Johan', cedula: 'V-31.102.178', location: 'Curso Guía Canino', assignDate: getRelativeDate(-20), leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' }
+        ];
+
+        let personnelList = [];
+        let confirmCallback = null;
+
+        function setSyncBadge(text, isOnline = true) {
+            const badge = document.getElementById('syncStatusBadge');
+            if (!badge) return;
+            if (isOnline) {
+                badge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/60';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${text}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700/60';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> ${text}`;
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-xl border flex items-center gap-2 text-sm font-medium no-print ${isError ? 'bg-red-900 text-white border-red-700' : 'bg-navy-900 text-white border-slate-700'}`;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // ==========================================
+        // INICIALIZACIÓN Y SINCRONIZACIÓN EN LA NUBE
+        // ==========================================
+        async function initCloudSync() {
+            if (!firebaseConfig) {
+                personnelList = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                setSyncBadge('Modo Vista Previa', false);
+                populateRankFilter();
+                renderAll();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                if (!currentUser) {
+                    setSyncBadge('Sin conexión', false);
+                    return;
+                }
+
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'personnel');
+
+                onSnapshot(colRef, async (snapshot) => {
+                    if (snapshot.empty && !isSeeded) {
+                        isSeeded = true;
+                        setSyncBadge('Cargando lista inicial...', false);
+                        for (const p of DEFAULT_DATA) {
+                            await saveRecordToCloud(p);
+                        }
+                        return;
+                    }
+                    personnelList = snapshot.docs.map(d => d.data());
+                    personnelList.sort((a, b) => (a.lastName || '').localeCompare(b.lastName || ''));
+                    setSyncBadge('En línea', true);
+                    populateRankFilter();
+                    renderAll();
+                }, (error) => {
+                    console.error('Error en sincronización:', error);
+                    setSyncBadge('Error de red', false);
+                    showToast('Error al sincronizar con la nube', true);
+                });
+            } catch (e) {
+                console.error('Error inicializando la nube:', e);
+                setSyncBadge('Sin conexión', false);
+                personnelList = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                populateRankFilter();
+                renderAll();
+            }
+        }
+
+        async function saveRecordToCloud(record) {
+            if (!db || !currentUser) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'personnel', String(record.id));
+            await setDoc(docRef, record);
+        }
+
+        async function deleteRecordFromCloud(id) {
+            if (!db || !currentUser) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'personnel', String(id));
+            await deleteDoc(docRef);
+        }
+
+        function resetToDefaultData() {
+            openConfirmModal(
+                'Restaurar Lista Inicial',
+                'Esto reemplazará los datos actuales en la nube con la lista oficial de 30 efectivos de la URIA-23 (Trujillo). ¿Desea continuar?',
+                async () => {
+                    const currentIds = personnelList.map(p => p.id);
+                    for (const id of currentIds) {
+                        await deleteRecordFromCloud(id);
+                    }
+                    for (const p of DEFAULT_DATA) {
+                        await saveRecordToCloud(p);
+                    }
+                    showToast('Lista inicial restaurada en la nube (30 efectivos)');
+                }
+            );
+        }
+
+        // ==========================================
+        // UTILIDADES DE FECHAS Y FORMATO
+        // ==========================================
+        function formatCedula(val) {
+            const digits = val.replace(/\D/g, '');
+            if (!digits) return val.trim().toUpperCase();
+            return 'V-' + digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function daysBetween(startStr, endStr = null) {
+            if (!startStr) return 0;
+            const start = new Date(startStr + 'T00:00:00');
+            const end = endStr ? new Date(endStr + 'T00:00:00') : new Date();
+            end.setHours(0, 0, 0, 0);
+            return Math.floor((end - start) / (1000 * 60 * 60 * 24));
+        }
+
+        function getLeaveStats(p) {
+            const total = p.leaveStart && p.leaveEnd ? Math.max(0, daysBetween(p.leaveStart, p.leaveEnd)) : 0;
+            const remaining = p.leaveEnd ? daysBetween(getRelativeDate(0), p.leaveEnd) : 0;
+            return { total, remaining };
+        }
+
+        function populateRankFilter() {
+            const select = document.getElementById('rankFilter');
+            const current = select.value;
+            const ranks = [...new Set(personnelList.map(p => p.rank).filter(Boolean))].sort();
+            select.innerHTML = '<option value="Todos">Todas las jerarquías</option>' +
+                ranks.map(r => `<option value="${r}">${r}</option>`).join('');
+            if (ranks.includes(current)) select.value = current;
+        }
+
+        // ==========================================
+        // RENDERIZADO DE KPIs Y TABLA
+        // ==========================================
+        function renderAll() {
+            renderKPIs();
+            renderTable();
+            lucide.createIcons();
+        }
+
+        function renderKPIs() {
+            const total = personnelList.length;
+            const onService = personnelList.filter(p => ACTIVE_LOCATIONS.includes(p.location)).length;
+            const onLeave = personnelList.filter(p => p.location === 'De Permiso').length;
+            const aguaViva = personnelList.filter(p => p.location === 'PAC Agua Viva').length;
+            const buenaVista = personnelList.filter(p => p.location === 'PAC Buenavista').length;
+            const laVega = personnelList.filter(p => p.location === 'PAC La Vega').length;
+            const aero = personnelList.filter(p => p.location === 'Aeropuerto de Carvajal').length;
+            const curso = personnelList.filter(p => p.location === 'Curso Guía Canino').length;
+
+            const cards = [
+                { label: 'Total', value: total, filter: 'Todos', border: 'border-l-rose-500', orb: 'bg-gradient-to-br from-rose-400 to-rose-600 shadow-[0_0_12px_rgba(244,63,94,0.5)]' },
+                { label: 'De Servicio', value: onService, filter: 'De Servicio', border: 'border-l-emerald-400', orb: 'bg-gradient-to-br from-emerald-300 to-emerald-600 shadow-[0_0_12px_rgba(52,211,153,0.5)]' },
+                { label: 'De Permiso', value: onLeave, filter: 'De Permiso', border: 'border-l-amber-400', orb: 'bg-gradient-to-br from-amber-300 to-amber-600 shadow-[0_0_12px_rgba(251,191,36,0.5)]' },
+                { label: 'Agua Viva', value: aguaViva, filter: 'PAC Agua Viva', border: 'border-l-cyan-400', orb: 'bg-gradient-to-br from-cyan-300 to-cyan-600 shadow-[0_0_12px_rgba(34,211,238,0.45)]' },
+                { label: 'Buenavista', value: buenaVista, filter: 'PAC Buenavista', border: 'border-l-sky-400', orb: 'bg-gradient-to-br from-sky-300 to-blue-600 shadow-[0_0_12px_rgba(56,189,248,0.45)]' },
+                { label: 'La Vega', value: laVega, filter: 'PAC La Vega', border: 'border-l-indigo-400', orb: 'bg-gradient-to-br from-indigo-300 to-indigo-600 shadow-[0_0_12px_rgba(129,140,248,0.45)]' },
+                { label: 'Aeropuerto', value: aero, filter: 'Aeropuerto de Carvajal', border: 'border-l-purple-400', orb: 'bg-gradient-to-br from-purple-300 to-purple-600 shadow-[0_0_12px_rgba(192,132,252,0.45)]' },
+                { label: 'Guía Canino', value: curso, filter: 'Curso Guía Canino', border: 'border-l-slate-400', orb: 'bg-gradient-to-br from-slate-300 to-slate-600 shadow-[0_0_12px_rgba(148,163,184,0.35)]' },
+            ];
+
+            document.getElementById('kpiContainer').innerHTML = cards.map(c => `
+                <button onclick="filterByCard('${c.filter}')" class="p-3 rounded-lg bg-[#0e151f] border border-slate-800 border-l-2 ${c.border} text-left hover:bg-[#141e2b] hover:border-slate-700 transition flex items-center gap-3 shadow-md">
+                    <span class="kpi-orb ${c.orb}"></span>
+                    <div class="min-w-0">
+                        <p class="text-xl font-extrabold font-mono text-white leading-none">${c.value}</p>
+                        <p class="text-[9px] font-mono uppercase tracking-wider text-slate-400 truncate mt-1">${c.label}</p>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function renderTable() {
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const loc = document.getElementById('locationFilter').value;
+            const rank = document.getElementById('rankFilter').value;
+
+            const filtered = personnelList.filter(p => {
+                const matchText = !q || `${p.rank} ${p.lastName} ${p.firstName} ${p.cedula} ${p.location}`.toLowerCase().includes(q);
+                let matchLoc = true;
+                if (loc === 'De Servicio') matchLoc = ACTIVE_LOCATIONS.includes(p.location);
+                else if (loc !== 'Todos') matchLoc = p.location === loc;
+                const matchRank = rank === 'Todos' || p.rank === rank;
+                return matchText && matchLoc && matchRank;
+            });
+
+            document.getElementById('tableCount').textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
+            const tbody = document.getElementById('personnelTableBody');
+            const empty = document.getElementById('emptyState');
+
+            if (!filtered.length) {
+                tbody.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const allOpts = [...ACTIVE_LOCATIONS, 'De Permiso', 'Sin asignar'];
+
+            tbody.innerHTML = filtered.map((p, idx) => {
+                let statusBadge = '';
+                if (p.location === 'De Permiso') {
+                    const { total, remaining } = getLeaveStats(p);
+                    const alertCls = remaining < 0
+                        ? 'bg-rose-950/70 text-rose-300 border-rose-500/40'
+                        : 'bg-amber-950/70 text-amber-300 border-amber-500/40';
+                    const retTxt = remaining < 0 ? `Vencido hace ${Math.abs(remaining)}d` : (remaining === 0 ? 'Retorna hoy' : `Faltan ${remaining}d`);
+                    statusBadge = `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${alertCls}">
+                            Permiso ${total}d • ${retTxt}
+                        </span>
+                        <div class="text-[10px] font-mono text-slate-500 mt-0.5">${p.leaveStart || '?'} al ${p.leaveEnd || '?'}</div>`;
+                } else if (ACTIVE_LOCATIONS.includes(p.location)) {
+                    const days = Math.max(0, daysBetween(p.assignDate));
+                    statusBadge = `
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-950/70 text-emerald-300 border border-emerald-500/40">
+                            ${days} día${days === 1 ? '' : 's'} de servicio
+                        </span>`;
+                } else {
+                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-800 text-slate-400 border border-slate-700">Sin asignar</span>`;
+                }
+
+                return `
+                <tr class="hover:bg-[#131c29] transition">
+                    <td class="px-4 py-3 text-slate-500 font-mono text-xs">${idx + 1}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold">${p.rank}</span></td>
+                    <td class="px-4 py-3 font-semibold text-slate-100">${p.lastName}, ${p.firstName}</td>
+                    <td class="px-4 py-3 text-slate-400 font-mono text-xs">${p.cedula}</td>
+                    <td class="px-4 py-3">
+                        <select onchange="quickReassign('${p.id}', this.value)" class="px-2 py-1 rounded bg-[#070b11] border border-slate-700 text-slate-200 text-xs font-mono no-print focus:border-cyan-400 focus:outline-none">
+                            ${allOpts.map(o => `<option value="${o}" ${p.location === o ? 'selected' : ''}>${o}</option>`).join('')}
+                        </select>
+                        <span class="print-only font-semibold">${p.location}</span>
+                    </td>
+                    <td class="px-4 py-3">${statusBadge}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap no-print">
+                        ${p.location === 'De Permiso'
+                            ? `<button onclick="openReturnModal('${p.id}')" class="px-2.5 py-1 rounded bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-mono font-semibold mr-1 transition">Reincorporar</button>`
+                            : `<button onclick="openLeaveModal('${p.id}')" class="px-2.5 py-1 rounded bg-amber-600/90 hover:bg-amber-500 text-white text-[11px] font-mono font-semibold mr-1 transition">Dar Permiso</button>`}
+                        <button onclick="editPersonnel('${p.id}')" title="Editar" class="p-1.5 rounded text-slate-400 hover:text-cyan-300 hover:bg-slate-800 transition"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deletePersonnel('${p.id}')" title="Eliminar" class="p-1.5 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-950/60 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function filterByCard(filterVal) {
+            document.getElementById('locationFilter').value = filterVal;
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('locationFilter').value = 'Todos';
+            document.getElementById('rankFilter').value = 'Todos';
+            renderTable();
+        }
+
+        // ==========================================
+        // MODALES PRINCIPALES
+        // ==========================================
+        function openModal() {
+            document.getElementById('editId').value = '';
+            document.getElementById('modalTitle').textContent = 'Registrar Personal';
+            document.getElementById('rankSelect').value = 'SM1';
+            document.getElementById('customRank').classList.add('hidden');
+            document.getElementById('customRank').value = '';
+            document.getElementById('firstName').value = '';
+            document.getElementById('lastName').value = '';
+            document.getElementById('cedula').value = '';
+            document.getElementById('location').value = 'PAC Agua Viva';
+            document.getElementById('assignDate').value = getRelativeDate(0);
+            document.getElementById('leaveStart').value = getRelativeDate(0);
+            document.getElementById('leaveEnd').value = getRelativeDate(7);
+            document.getElementById('leaveReason').value = 'Permiso Navideño';
+            document.getElementById('notes').value = '';
+            toggleLeaveFieldsInModal();
+            document.getElementById('personnelModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('personnelModal').classList.add('hidden');
+        }
+
+        function toggleCustomRank() {
+            const isOther = document.getElementById('rankSelect').value === 'Otro';
+            document.getElementById('customRank').classList.toggle('hidden', !isOther);
+        }
+
+        function toggleLeaveFieldsInModal() {
+            const isLeave = document.getElementById('location').value === 'De Permiso';
+            document.getElementById('leaveFieldsGroup').classList.toggle('hidden', !isLeave);
+            document.getElementById('assignDateGroup').classList.toggle('hidden', isLeave);
+        }
+
+        function editPersonnel(id) {
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('editId').value = p.id;
+            document.getElementById('modalTitle').textContent = 'Editar Personal';
+            const stdRanks = ['SM1', 'SM2', 'SM3', 'S1', 'S2'];
+            if (stdRanks.includes(p.rank)) {
+                document.getElementById('rankSelect').value = p.rank;
+                document.getElementById('customRank').classList.add('hidden');
+            } else {
+                document.getElementById('rankSelect').value = 'Otro';
+                document.getElementById('customRank').classList.remove('hidden');
+                document.getElementById('customRank').value = p.rank;
+            }
+            document.getElementById('firstName').value = p.firstName || '';
+            document.getElementById('lastName').value = p.lastName || '';
+            document.getElementById('cedula').value = p.cedula || '';
+            document.getElementById('location').value = p.location || 'Sin asignar';
+            document.getElementById('assignDate').value = p.assignDate || getRelativeDate(0);
+            document.getElementById('leaveStart').value = p.leaveStart || '';
+            document.getElementById('leaveEnd').value = p.leaveEnd || '';
+            document.getElementById('leaveReason').value = p.leaveReason || '';
+            document.getElementById('notes').value = p.notes || '';
+            toggleLeaveFieldsInModal();
+            document.getElementById('personnelModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function savePersonnel(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const rankSelect = document.getElementById('rankSelect').value;
+            const rank = rankSelect === 'Otro' ? document.getElementById('customRank').value.trim() : rankSelect;
+            const firstName = document.getElementById('firstName').value.trim();
+            const lastName = document.getElementById('lastName').value.trim();
+            const cedula = formatCedula(document.getElementById('cedula').value);
+            const location = document.getElementById('location').value;
+
+            const duplicate = personnelList.find(p => p.cedula === cedula && p.id !== id);
+            if (duplicate) {
+                showToast(`La cédula ${cedula} ya está registrada`, true);
+                return;
+            }
+
+            const record = {
+                id: id || Date.now().toString(),
+                rank,
+                firstName,
+                lastName,
+                cedula,
+                location,
+                assignDate: location === 'De Permiso' ? '' : (document.getElementById('assignDate').value || getRelativeDate(0)),
+                notes: document.getElementById('notes').value.trim(),
+                leaveStart: location === 'De Permiso' ? document.getElementById('leaveStart').value : '',
+                leaveEnd: location === 'De Permiso' ? document.getElementById('leaveEnd').value : '',
+                leaveReason: location === 'De Permiso' ? document.getElementById('leaveReason').value : ''
+            };
+
+            try {
+                if (db && currentUser) {
+                    await saveRecordToCloud(record);
+                } else {
+                    if (id) {
+                        const idx = personnelList.findIndex(p => p.id === id);
+                        if (idx !== -1) personnelList[idx] = record;
+                    } else {
+                        personnelList.unshift(record);
+                    }
+                    populateRankFilter();
+                    renderAll();
+                }
+                showToast(id ? 'Registro actualizado' : 'Personal registrado');
+                closeModal();
+            } catch (err) {
+                console.error(err);
+                showToast('Error al guardar en la nube', true);
+            }
+        }
+
+        function deletePersonnel(id) {
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            openConfirmModal(
+                'Eliminar Registro',
+                `¿Desea eliminar a ${p.rank}. ${p.firstName} ${p.lastName} (${p.cedula})?`,
+                async () => {
+                    try {
+                        if (db && currentUser) {
+                            await deleteRecordFromCloud(id);
+                        } else {
+                            personnelList = personnelList.filter(item => item.id !== id);
+                            renderAll();
+                        }
+                        showToast('Registro eliminado');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al eliminar en la nube', true);
+                    }
+                }
+            );
+        }
+
+        async function quickReassign(id, newLocation) {
+            if (newLocation === 'De Permiso') {
+                openLeaveModal(id);
+                renderTable();
+                return;
+            }
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            const updated = {
+                ...p,
+                location: newLocation,
+                assignDate: newLocation === 'Sin asignar' ? '' : getRelativeDate(0),
+                leaveStart: '',
+                leaveEnd: '',
+                leaveReason: ''
+            };
+            try {
+                if (db && currentUser) {
+                    await saveRecordToCloud(updated);
+                } else {
+                    Object.assign(p, updated);
+                    renderAll();
+                }
+                showToast(`${p.rank}. ${p.lastName} asignado a ${newLocation}`);
+            } catch (err) {
+                console.error(err);
+                showToast('Error al actualizar en la nube', true);
+            }
+        }
+
+        // ==========================================
+        // MODALES RÁPIDOS DE PERMISO Y REINCORPORACIÓN
+        // ==========================================
+        function openLeaveModal(id) {
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('quickLeaveId').value = p.id;
+            document.getElementById('quickLeavePersonName').textContent = `${p.rank}. ${p.lastName}, ${p.firstName} (${p.cedula})`;
+            document.getElementById('quickLeaveStart').value = getRelativeDate(0);
+            document.getElementById('quickLeaveEnd').value = getRelativeDate(7);
+            document.getElementById('quickLeaveReason').value = 'Permiso Navideño';
+            document.getElementById('giveLeaveModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeLeaveModal() {
+            document.getElementById('giveLeaveModal').classList.add('hidden');
+        }
+
+        async function submitQuickLeave(e) {
+            e.preventDefault();
+            const id = document.getElementById('quickLeaveId').value;
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            const updated = {
+                ...p,
+                location: 'De Permiso',
+                assignDate: '',
+                leaveStart: document.getElementById('quickLeaveStart').value,
+                leaveEnd: document.getElementById('quickLeaveEnd').value,
+                leaveReason: document.getElementById('quickLeaveReason').value
+            };
+            try {
+                if (db && currentUser) {
+                    await saveRecordToCloud(updated);
+                } else {
+                    Object.assign(p, updated);
+                    renderAll();
+                }
+                closeLeaveModal();
+                showToast(`${p.rank}. ${p.lastName} pasado a De Permiso`);
+            } catch (err) {
+                console.error(err);
+                showToast('Error al guardar permiso', true);
+            }
+        }
+
+        function openReturnModal(id) {
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            document.getElementById('returnPersonId').value = p.id;
+            document.getElementById('returnPersonName').textContent = `${p.rank}. ${p.lastName}, ${p.firstName} (${p.cedula})`;
+            document.getElementById('returnServiceModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeReturnModal() {
+            document.getElementById('returnServiceModal').classList.add('hidden');
+        }
+
+        async function submitReturnService(e) {
+            e.preventDefault();
+            const id = document.getElementById('returnPersonId').value;
+            const loc = document.getElementById('returnLocationSelect').value;
+            const p = personnelList.find(item => item.id === id);
+            if (!p) return;
+            const updated = {
+                ...p,
+                location: loc,
+                assignDate: getRelativeDate(0),
+                leaveStart: '',
+                leaveEnd: '',
+                leaveReason: ''
+            };
+            try {
+                if (db && currentUser) {
+                    await saveRecordToCloud(updated);
+                } else {
+                    Object.assign(p, updated);
+                    renderAll();
+                }
+                closeReturnModal();
+                showToast(`${p.rank}. ${p.lastName} reincorporado en ${loc}`);
+            } catch (err) {
+                console.error(err);
+                showToast('Error al reincorporar', true);
+            }
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmOkBtn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        // ==========================================
+        // EXPORTAR CSV E IMPRIMIR
+        // ==========================================
+        function exportCSV() {
+            const headers = ['Jerarquía', 'Apellidos', 'Nombres', 'Cédula', 'Asignación', 'Inicio Servicio', 'Permiso Desde', 'Permiso Hasta', 'Motivo'];
+            const rows = personnelList.map(p => [
+                p.rank, p.lastName, p.firstName, p.cedula, p.location, p.assignDate || '', p.leaveStart || '', p.leaveEnd || '', p.leaveReason || ''
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `URIA_23_Trujillo_Personal_${getRelativeDate(0)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Archivo CSV descargado');
+        }
+
+        function printReport() {
+            document.getElementById('printDate').textContent = 'Generado el: ' + new Date().toLocaleString('es-VE');
+            window.print();
+        }
+
+        // ==========================================
+        // RESUMEN DEL ESTADO DE LA UNIDAD
+        // ==========================================
+        function openSummaryModal() {
+            const total = personnelList.length;
+            const onService = personnelList.filter(p => ACTIVE_LOCATIONS.includes(p.location));
+            const onLeave = personnelList.filter(p => p.location === 'De Permiso');
+            const unassigned = personnelList.filter(p => p.location === 'Sin asignar');
+            const fecha = new Date().toLocaleString('es-VE');
+
+            const locationRows = ACTIVE_LOCATIONS.map(loc => {
+                const count = personnelList.filter(p => p.location === loc).length;
+                return `
+                    <tr class="border-b border-slate-200">
+                        <td class="py-2 px-3 font-medium">${loc}</td>
+                        <td class="py-2 px-3 text-right font-bold text-navy-900">${count}</td>
+                    </tr>`;
+            }).join('');
+
+            const leaveItems = onLeave.length
+                ? onLeave.map(p => {
+                    const { total: dias, remaining } = getLeaveStats(p);
+                    const estado = remaining < 0 ? `Vencido hace ${Math.abs(remaining)}d` : (remaining === 0 ? 'Retorna hoy' : `Faltan ${remaining}d`);
+                    return `<li class="flex justify-between gap-2 text-xs py-1 border-b border-slate-100 last:border-0">
+                        <span><strong>${p.rank}.</strong> ${p.lastName}, ${p.firstName} <span class="text-slate-500">(${p.cedula})</span></span>
+                        <span class="text-amber-800 font-semibold whitespace-nowrap">${p.leaveEnd || '?'} • ${estado} (${dias}d)</span>
+                    </li>`;
+                }).join('')
+                : '<p class="text-xs text-slate-500 italic">No hay personal de permiso actualmente.</p>';
+
+            document.getElementById('summaryContent').innerHTML = `
+                <div class="text-center border-b-2 border-navy-900 pb-3">
+                    <h2 class="text-lg font-extrabold text-navy-900 uppercase tracking-tight">URIA 23 TRUJILLO</h2>
+                    <p class="text-xs font-bold text-slate-600 uppercase">Parte y Resumen del Estado de la Unidad</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Generado el: ${fecha}</p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                    <div class="p-3 rounded-xl bg-navy-900 text-white">
+                        <p class="text-[10px] uppercase opacity-75">Total</p>
+                        <p class="text-2xl font-extrabold">${total}</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                        <p class="text-[10px] uppercase font-semibold">De Servicio</p>
+                        <p class="text-2xl font-extrabold">${onService.length}</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900">
+                        <p class="text-[10px] uppercase font-semibold">De Permiso</p>
+                        <p class="text-2xl font-extrabold">${onLeave.length}</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-slate-100 border border-slate-200 text-slate-800">
+                        <p class="text-[10px] uppercase font-semibold">Sin Asignar</p>
+                        <p class="text-2xl font-extrabold">${unassigned.length}</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase text-navy-900 mb-2">Distribución por Punto de Atención / Asignación</h4>
+                    <table class="w-full text-sm border border-slate-200 rounded-xl overflow-hidden">
+                        <thead class="bg-slate-100 text-xs uppercase text-slate-600">
+                            <tr>
+                                <th class="py-2 px-3 text-left">Ubicación</th>
+                                <th class="py-2 px-3 text-right">Efectivos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${locationRows}
+                            <tr class="bg-slate-50 font-bold text-navy-900">
+                                <td class="py-2 px-3">Total en Servicio</td>
+                                <td class="py-2 px-3 text-right">${onService.length}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase text-navy-900 mb-2">Personal de Permiso (${onLeave.length})</h4>
+                    <ul class="bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+                        ${leaveItems}
+                    </ul>
+                </div>
+            `;
+
+            document.getElementById('summaryModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeSummaryModal() {
+            document.getElementById('summaryModal').classList.add('hidden');
+        }
+
+        function printUnitSummary() {
+            const content = document.getElementById('summaryContent').innerHTML;
+            const win = window.open('', '_blank', 'width=800,height=600');
+            if (!win) {
+                showToast('Permite las ventanas emergentes para imprimir el resumen', true);
+                return;
+            }
+            win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Resumen de Unidad - URIA 23 Trujillo</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 24px; color: #0f172a; }
+        @media print { body { padding: 0; } }
+    </style>
+</head>
+<body>
+    ${content}
+    <script>
+        window.onload = function() {
+            setTimeout(() => { window.print(); }, 300);
+        };
+    <\/script>
+</body>
+</html>`);
+            win.document.close();
+        }
+
+        Object.assign(window, {
+            exportCSV,
+            printReport,
+            openSummaryModal,
+            closeSummaryModal,
+            printUnitSummary,
+            openModal,
+            closeModal,
+            toggleCustomRank,
+            toggleLeaveFieldsInModal,
+            savePersonnel,
+            editPersonnel,
+            deletePersonnel,
+            quickReassign,
+            filterByCard,
+            clearFilters,
+            renderTable,
+            resetToDefaultData,
+            openLeaveModal,
+            closeLeaveModal,
+            submitQuickLeave,
+            openReturnModal,
+            closeReturnModal,
+            submitReturnService,
+            closeConfirmModal
+        });
+
+        window.onload = initCloudSync;
+    </script>
+</body>
+</html>
