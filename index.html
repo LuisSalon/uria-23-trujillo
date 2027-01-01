@@ -111,21 +111,8 @@
                 </div>
                 <form onsubmit="handleLogin(event)" class="space-y-4">
                     <div>
-                        <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Foto del Efectivo (opcional)</label>
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-14 rounded-lg bg-[#070b11] border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
-                                <img id="photoPreview" src="" alt="Vista previa" class="hidden w-full h-full object-cover">
-                                <i id="photoPreviewIcon" data-lucide="user" class="w-5 h-5 text-slate-600"></i>
-                            </div>
-                            <div class="flex-1 min-w-0 space-y-1">
-                                <input id="photoFile" type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="w-full text-[11px] font-mono text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-mono file:font-bold file:uppercase file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30 cursor-pointer">
-                                <div class="flex items-center gap-2">
-                                    <span id="photoStatus" class="text-[10px] font-mono text-slate-500">Sin foto cargada</span>
-                                    <button type="button" id="clearPhotoBtn" onclick="clearPhoto()" class="hidden text-[10px] font-mono text-rose-400 hover:underline">Quitar foto</button>
-                                </div>
-                            </div>
-                        </div>
-                        <input id="photoUrl" type="hidden">
+                        <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Correo / Usuario</label>
+                        <input id="loginUser" type="email" required autocomplete="username" placeholder="correo@ejemplo.com" class="w-full px-3 py-2.5 rounded-lg bg-[#070b11] border border-slate-700 text-slate-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400">
                     </div>
                     <div>
                         <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Contraseña</label>
@@ -503,8 +490,21 @@
                         </div>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">URL de Foto del Efectivo (opcional)</label>
-                        <input id="photoUrl" type="url" placeholder="https://ejemplo.com/foto.jpg" class="w-full px-3 py-2 rounded-lg bg-[#070b11] border border-slate-700 text-slate-100 text-xs font-mono">
+                        <label class="block text-[10px] font-mono uppercase text-slate-400 mb-1">Foto del Efectivo (opcional)</label>
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-14 rounded-lg bg-[#070b11] border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+                                <img id="photoPreview" src="" alt="Vista previa" class="hidden w-full h-full object-cover">
+                                <i id="photoPreviewIcon" data-lucide="user" class="w-5 h-5 text-slate-600"></i>
+                            </div>
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <input id="photoFile" type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="w-full text-[11px] font-mono text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-mono file:font-bold file:uppercase file:bg-cyan-500/20 file:text-cyan-300 hover:file:bg-cyan-500/30 cursor-pointer">
+                                <div class="flex items-center gap-2">
+                                    <span id="photoStatus" class="text-[10px] font-mono text-slate-500">Sin foto cargada</span>
+                                    <button type="button" id="clearPhotoBtn" onclick="clearPhoto()" class="hidden text-[10px] font-mono text-rose-400 hover:underline">Quitar foto</button>
+                                </div>
+                            </div>
+                        </div>
+                        <input id="photoUrl" type="hidden">
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-800 sticky bottom-0 bg-[#0c131d] pb-1">
