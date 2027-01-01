@@ -265,6 +265,9 @@
             <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
                 <!-- VISTA DASHBOARD -->
                 <div id="dashboardView" class="space-y-5">
+                    <!-- BANNER DE ALERTAS (PERMISOS Y CUMPLEAÑOS) -->
+                    <div id="alertsBanner" class="hidden space-y-2 no-print"></div>
+
                     <!-- TARJETAS KPI -->
                     <section class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 xl:grid-cols-8 gap-3 no-print" id="kpiContainer"></section>
 
@@ -657,9 +660,9 @@
                 <h3 class="font-bold font-mono text-sm uppercase tracking-wider flex items-center gap-2 text-cyan-300"><i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i> Resumen del Estado de la Unidad</h3>
                 <button onclick="closeSummaryModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <div id="summaryContent" class="p-6 overflow-y-auto space-y-5 text-slate-200"></div>
-            <div class="px-5 py-3 bg-[#080d14] border-t border-slate-800 flex justify-end gap-2 no-print">
+            <div class="px-5 py-3 bg-[#080d14] border-t border-slate-800 flex flex-wrap justify-end gap-2 no-print">
                 <button onclick="closeSummaryModal()" class="px-4 py-2 rounded-lg text-xs font-mono uppercase font-semibold text-slate-300 hover:bg-slate-800">Cerrar</button>
+                <button onclick="copyWhatsAppReport()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-mono uppercase font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow"><i data-lucide="message-circle" class="w-4 h-4"></i> Copiar Parte WhatsApp</button>
                 <button onclick="printUnitSummary()" class="inline-flex items-center gap-2 px-5 py-2 rounded-lg text-xs font-mono uppercase font-bold bg-cyan-500 hover:bg-cyan-400 text-[#061018] shadow"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir Resumen</button>
             </div>
         </div>
@@ -889,6 +892,7 @@
             unsubPersonnel = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'personnel'), (snap) => {
                 personnelList = snap.empty ? [...DEFAULT_PERSONNEL] : snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderKPIs();
+                renderAlertsBanner();
                 renderTable();
                 if (currentMainView === 'deployment') renderDeploymentView();
             }, (err) => {
@@ -979,105 +983,74 @@
             return Math.floor((e - n) / 86400000);
         }
 
-        function renderKPIs() {
-            const c = document.getElementById('kpiContainer'); if (!c) return;
-            const total = personnelList.length;
-            const onLeave = personnelList.filter(p => p.location === 'De Permiso').length;
-            const inCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
-            const active = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
-            const count = (loc) => personnelList.filter(p => p.location === loc).length;
-            const cards = [
-                { label: 'Total', value: total, filter: 'Todos', color: 'border-rose-500', orb: 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.6)]' },
-                { label: 'De Servicio', value: active, filter: 'De Servicio', color: 'border-emerald-500', orb: 'bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.6)]' },
-                { label: 'De Permiso', value: onLeave, filter: 'De Permiso', color: 'border-amber-500', orb: 'bg-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.6)]' },
-                { label: 'Agua Viva', value: count('PAC Agua Viva'), filter: 'PAC Agua Viva', color: 'border-cyan-500', orb: 'bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.6)]' },
-                { label: 'Buena Vista', value: count('PAC Buena Vista'), filter: 'PAC Buena Vista', color: 'border-blue-500', orb: 'bg-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.6)]' },
-                { label: 'La Vega', value: count('PAC La Vega'), filter: 'PAC La Vega', color: 'border-indigo-500', orb: 'bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.6)]' },
-                { label: 'Aeropuerto', value: count('Aeropuerto de Carvajal'), filter: 'Aeropuerto de Carvajal', color: 'border-purple-500', orb: 'bg-purple-400 shadow-[0_0_12px_rgba(192,132,252,0.6)]' },
-                { label: 'En Curso', value: inCourse, filter: 'En Curso', color: 'border-slate-500', orb: 'bg-slate-400' }
-            ];
-            c.innerHTML = cards.map(k => `
-                <button onclick="filterByCard('${k.filter}')" class="bg-[#0e151f] border border-slate-800 border-l-4 ${k.color} rounded-xl p-3 flex items-center gap-2.5 hover:bg-[#131d2b] transition text-left">
-                    <div class="kpi-orb ${k.orb}"></div>
-                    <div class="min-w-0">
-                        <div class="text-xl font-extrabold font-mono text-white leading-none">${k.value}</div>
-                        <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 leading-tight break-words mt-1">${k.label}</div>
-                    </div>
-                </button>`).join('');
+        function formatMilitaryDate(dateStr) {
+            if (!dateStr) return 'SIN FECHA';
+            const months = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const yy = parts[0].slice(-2);
+            const mm = months[parseInt(parts[1], 10) - 1] || '';
+            const dd = parts[2];
+            return `${dd}${mm}${yy}`;
         }
 
-        window.filterByCard = (v) => { const s = document.getElementById('locationFilter'); if (s) s.value = v; renderTable(); };
-        window.clearFilters = () => {
-            ['searchInput','locationFilter','rankFilter'].forEach(id => {
-                const el = document.getElementById(id); if (el) el.value = id === 'searchInput' ? '' : 'Todos';
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function renderAlertsBanner() {
+            const banner = document.getElementById('alertsBanner');
+            if (!banner) return;
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const expiringLeaves = personnelList.filter(p => {
+                if (p.location !== 'De Permiso' || !p.leaveEnd) return false;
+                const left = daysUntil(p.leaveEnd);
+                return left !== null && left <= 2;
             });
-            renderTable();
-        };
 
-        window.showMainView = (view) => {
-            currentMainView = view;
-            const dV = document.getElementById('dashboardView'), mV = document.getElementById('deploymentView');
-            const nD = document.getElementById('navDashboardBtn'), nM = document.getElementById('navDeployBtn');
-            if (view === 'deployment') {
-                dV?.classList.add('hidden'); mV?.classList.remove('hidden');
-                if (nD) nD.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 text-left transition';
-                if (nM) nM.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 font-bold text-left transition';
-                setTimeout(() => { initDeployMap(); renderDeploymentView(); deployMap?.invalidateSize(); }, 80);
-            } else {
-                mV?.classList.add('hidden'); dV?.classList.remove('hidden');
-                if (nM) nM.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 text-left transition';
-                if (nD) nD.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 font-bold text-left transition';
+            const upcomingBirthdays = personnelList.filter(p => {
+                if (!p.birthDate) return false;
+                const parts = p.birthDate.split('-');
+                if (parts.length !== 3) return false;
+                const bMonth = parseInt(parts[1], 10) - 1;
+                const bDay = parseInt(parts[2], 10);
+                let nextBday = new Date(today.getFullYear(), bMonth, bDay);
+                if (nextBday < today) nextBday = new Date(today.getFullYear() + 1, bMonth, bDay);
+                const diffDays = Math.floor((nextBday - today) / 86400000);
+                return diffDays >= 0 && diffDays <= 7;
+            }).map(p => {
+                const parts = p.birthDate.split('-');
+                const bMonth = parseInt(parts[1], 10) - 1;
+                const bDay = parseInt(parts[2], 10);
+                let nextBday = new Date(today.getFullYear(), bMonth, bDay);
+                if (nextBday < today) nextBday = new Date(today.getFullYear() + 1, bMonth, bDay);
+                const diffDays = Math.floor((nextBday - today) / 86400000);
+                return { ...p, bdayDiff: diffDays };
+            }).sort((a, b) => a.bdayDiff - b.bdayDiff);
+
+            let html = '';
+            if (expiringLeaves.length) {
+                const names = expiringLeaves.map(p => {
+                    const left = daysUntil(p.leaveEnd);
+                    const tag = left < 0 ? `Vencido ${Math.abs(left)}d` : (left === 0 ? 'Hoy' : `En ${left}d`);
+                    return `<button onclick="openDossierModal('${p.id}')" class="underline hover:text-white">${p.rank}. ${p.lastName} (${tag})</button>`;
+                }).join(' · ');
+                html += `<div class="bg-rose-950/60 border border-rose-500/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-rose-200">
+                    <div class="flex items-center gap-2 flex-wrap"><i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i><span class="font-bold text-rose-300">PERMISOS POR VENCER (${expiringLeaves.length}):</span> ${names}</div>
+                    <button onclick="filterByCard('Alertas')" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-[10px] font-bold uppercase">Ver</button>
+                </div>`;
             }
-            if (window.lucide) lucide.createIcons();
-        };
-
-        function initDeployMap() {
-            if (deployMap || typeof L === 'undefined') return;
-            deployMap = L.map('deployMap', { zoomControl: true }).setView([9.43, -70.64], 10);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(deployMap);
-            deployMarkersLayer = L.layerGroup().addTo(deployMap);
-        }
-
-        function renderDeploymentView() {
-            const kpiRow = document.getElementById('deployKpiRow'), listEl = document.getElementById('deployPointsList');
-            if (!kpiRow || !listEl) return;
-            const deployedStaff = personnelList.filter(p => DEPLOYMENT_POINTS.some(pt => pt.id === p.location)).length;
-            kpiRow.innerHTML = `
-                <div class="bg-[#0e151f] border border-slate-800 rounded-xl p-3"><div class="text-xl font-extrabold text-white">${DEPLOYMENT_POINTS.length}</div><div class="text-[9px] uppercase text-slate-400 mt-0.5">Puntos cubiertos</div></div>
-                <div class="bg-[#0e151f] border border-slate-800 rounded-xl p-3"><div class="text-xl font-extrabold text-cyan-300">3</div><div class="text-[9px] uppercase text-slate-400 mt-0.5">PACs activos</div></div>
-                <div class="bg-[#0e151f] border border-slate-800 rounded-xl p-3"><div class="text-xl font-extrabold text-purple-300">1</div><div class="text-[9px] uppercase text-slate-400 mt-0.5">Aeropuertos</div></div>
-                <div class="bg-[#0e151f] border border-slate-800 rounded-xl p-3"><div class="text-xl font-extrabold text-emerald-300">${deployedStaff}</div><div class="text-[9px] uppercase text-slate-400 mt-0.5">Efectivos desplegados</div></div>`;
-
-            listEl.innerHTML = DEPLOYMENT_POINTS.map(pt => {
-                const count = personnelList.filter(p => p.location === pt.id).length;
-                const activeCls = selectedDeployPoint === pt.id ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-800 bg-[#080d14] hover:border-slate-700';
-                const icon = pt.type === 'Aeropuerto' ? 'plane' : 'map-pin';
-                const iconCol = pt.type === 'Aeropuerto' ? 'text-purple-400' : 'text-cyan-400';
-                return `<button onclick="selectDeployPoint('${pt.id}')" class="w-full text-left p-3 rounded-xl border ${activeCls} transition font-mono">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0"><i data-lucide="${icon}" class="w-3.5 h-3.5 ${iconCol} shrink-0"></i><span class="text-xs font-bold text-white leading-tight">${pt.name}</span></div>
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-cyan-300 shrink-0">${count}</span>
-                    </div>
-                    <div class="text-[9px] text-slate-400 mt-1">${pt.type} · ${pt.state}</div>
-                    <div class="mt-2 inline-block px-1.5 py-0.5 rounded text-[8px] border border-purple-500/50 text-purple-300 uppercase">URIA-23 TRUJILLO</div>
-                </button>`;
-            }).join('');
-
-            if (deployMarkersLayer) {
-                deployMarkersLayer.clearLayers();
-                DEPLOYMENT_POINTS.forEach(pt => {
-                    const count = personnelList.filter(p => p.location === pt.id).length;
-                    const isPac = pt.type === 'PAC';
-                    const svgIcon = isPac
-                        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 3 22 20 2 20"/></svg>`
-                        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>`;
-                    const divIcon = L.divIcon({ className: '', html: `<div class="tactical-pin ${isPac ? 'pin-pac' : ''}">${svgIcon}<span class="tactical-pin-badge">${count}</span></div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
-                    const m = L.marker([pt.lat, pt.lng], { icon: divIcon }).addTo(deployMarkersLayer);
-                    m.bindTooltip(`<b>${pt.name}</b><br>URIA-23 TRUJILLO: ${count}`, { direction: 'top', offset: [0, -14] });
-                    m.on('click', () => selectDeployPoint(pt.id));
-                });
+            if (upcomingBirthdays.length) {
+                const bNames = upcomingBirthdays.map(p => {
+                    const tag = p.bdayDiff === 0 ? '¡HOY!' : `en ${p.bdayDiff}d`;
+                    return `<button onclick="openDossierModal('${p.id}')" class="underline hover:text-white">${p.rank}. ${p.lastName}, ${p.firstName} (${tag})</button>`;
+                }).join(' · ');
+                html += `<div class="bg-amber-950/50 border border-amber-500/40 rounded-xl px-4 py-2.5 flex items-center gap-2 flex-wrap text-xs font-mono text-amber-200">
+                    <i data-lucide="cake" class="w-4 h-4 text-amber-400 shrink-0"></i><span class="font-bold text-amber-300">CUMPLEAÑOS ESTA SEMANA (${upcomingBirthdays.length}):</span> ${bNames}
+                </div>`;
             }
-            if (selectedDeployPoint) renderDeployPointDetail(selectedDeployPoint);
+            banner.innerHTML = html;
+            banner.classList.toggle('hidden', !html);
             if (window.lucide) lucide.createIcons();
         }
         window.selectDeployPoint = (id) => {
@@ -1510,6 +1483,94 @@
             document.getElementById('summaryModal').classList.remove('hidden');
         };
         window.closeSummaryModal = () => document.getElementById('summaryModal').classList.add('hidden');
+        window.copyWhatsAppReport = () => {
+            const sortByRank = (a, b) => {
+                const ra = RANK_ORDER[a.rank] || 99, rb = RANK_ORDER[b.rank] || 99;
+                if (ra !== rb) return ra - rb;
+                return (a.lastName || '').localeCompare(b.lastName || '');
+            };
+            const total = personnelList.length;
+            const aero = personnelList.filter(p => p.location === 'Aeropuerto de Carvajal').sort(sortByRank);
+            const aguaViva = personnelList.filter(p => p.location === 'PAC Agua Viva').sort(sortByRank);
+            const laVega = personnelList.filter(p => p.location === 'PAC La Vega').sort(sortByRank);
+            const buenaVista = personnelList.filter(p => p.location === 'PAC Buena Vista').sort(sortByRank);
+            const guiaCanino = personnelList.filter(p => p.location === 'Curso Guía Canino').sort(sortByRank);
+            const cursoCna = personnelList.filter(p => p.location === 'Curso CNA').sort(sortByRank);
+            const comision = personnelList.filter(p => p.location === 'Comisión').sort(sortByRank);
+            const onLeave = personnelList.filter(p => p.location === 'De Permiso').sort(sortByRank);
+
+            const lines = [];
+            lines.push('LISTA Y PARTE DE PERSONAL');
+            lines.push('MILITAR PLAZA DE LA URIA-23');
+            lines.push('(TRUJILLO):');
+            lines.push('OFICIALES:');
+            lines.push('Personal:................................ 02.');
+            lines.push('Disponible:..............................01.');
+            lines.push('TROPA PROFESIONAL:');
+            lines.push(`Personal:..................................${pad2(total)}.`);
+            lines.push(`Aeropuerto:.............................${pad2(aero.length)}.`);
+            lines.push(`P.A.C. Agua Viva:.....................${pad2(aguaViva.length)}.`);
+            lines.push(`P.A.C. La Vega:.........................${pad2(laVega.length)}.`);
+            lines.push(`P.A.C Buena Vista:...................${pad2(buenaVista.length)}.`);
+            lines.push(`Curso Guía Canino:.................${pad2(guiaCanino.length)}.`);
+            if (cursoCna.length) lines.push(`Curso CNA:...............................${pad2(cursoCna.length)}.`);
+            if (comision.length) lines.push(`Comisión:..................................${pad2(comision.length)}.`);
+            lines.push('');
+
+            // Agrupar permisos por motivo (ej. Navideño, Operacional, etc.)
+            const leaveGroups = {};
+            onLeave.forEach(p => {
+                const key = (p.leaveReason || 'NAVIDEÑO').toUpperCase();
+                if (!leaveGroups[key]) leaveGroups[key] = [];
+                leaveGroups[key].push(p);
+            });
+            Object.entries(leaveGroups).forEach(([reason, group]) => {
+                lines.push(`PERMISO ${reason}:`);
+                lines.push('');
+                group.forEach((p, idx) => {
+                    lines.push(`${idx + 1}.- ${p.rank}. ${p.lastName} ${p.firstName}.`);
+                    lines.push(`C.I.${p.cedula}.`);
+                    if (p.leaveStart || p.leaveEnd) {
+                        lines.push(`Desde ${formatMilitaryDate(p.leaveStart)} Hasta ${formatMilitaryDate(p.leaveEnd)}.`);
+                    }
+                    lines.push('');
+                });
+            });
+
+            const addSection = (title, list) => {
+                if (!list.length) return;
+                lines.push(`${title}:`);
+                lines.push('');
+                list.forEach((p, idx) => {
+                    lines.push(`${idx + 1}.- ${p.rank}. ${p.lastName} ${p.firstName}.`);
+                    lines.push(`C.I.${p.cedula}.`);
+                    lines.push('');
+                });
+            };
+
+            addSection('AEROPUERTO', aero);
+            addSection('P.A.C. AGUA VIVA', aguaViva);
+            addSection('P.A.C LA VEGA', laVega);
+            addSection('P.A.C BUENA VISTA', buenaVista);
+            addSection('CURSO GUÍA CANINO', guiaCanino);
+            addSection('CURSO CNA', cursoCna);
+            addSection('COMISIÓN', comision);
+
+            const text = lines.join('\n').trim();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Parte diario copiado para WhatsApp');
+            } catch (err) {
+                showToast('No se pudo copiar el texto', 'error');
+            }
+            ta.remove();
+        };
         window.printUnitSummary = () => {
             const total = personnelList.length;
             const onLeaveList = personnelList.filter(p => p.location === 'De Permiso');
@@ -1667,6 +1728,8 @@
             } else {
                 const left = daysUntil(p.leaveEnd);
                 const retText = !p.leaveEnd ? 'SIN DATO' : (left < 0 ? `Vencido hace ${Math.abs(left)}d` : (left === 0 ? 'Retorna hoy' : `Retorna en ${left}d`));
+                const lnLower = (p.lastName || '').toLowerCase();
+                const personHistory = historyList.filter(h => (h.detail || '').toLowerCase().includes(lnLower));
                 container.innerHTML = `
                     <div class="text-[10px] text-cyan-400/90 uppercase tracking-widest border-b border-slate-800 pb-1.5">III. Permisos y Observaciones</div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1675,7 +1738,21 @@
                         ${box('Tipo / Motivo', p.leaveReason || 'SIN DATO')}
                         ${box('Control de Retorno', retText)}
                     </div>
-                    ${box('Observaciones', p.notes || 'Sin observaciones registradas.')}`;
+                    ${box('Observaciones', p.notes || 'Sin observaciones registradas.')}
+                    <div class="pt-3">
+                        <div class="text-[10px] text-cyan-400/90 uppercase tracking-widest border-b border-slate-800 pb-1.5 mb-2">IV. Historial Individual (${personHistory.length})</div>
+                        <div class="space-y-2 max-h-44 overflow-y-auto">
+                            ${personHistory.length ? personHistory.map(h => `
+                                <div class="p-2.5 rounded-lg bg-[#0c131d] border border-slate-800 text-[11px]">
+                                    <div class="flex justify-between text-[9px] text-cyan-400">
+                                        <span class="font-bold uppercase">${h.action}</span>
+                                        <span>${new Date(h.timestamp).toLocaleString('es-VE')}</span>
+                                    </div>
+                                    <div class="text-slate-200 mt-0.5">${h.detail}</div>
+                                    <div class="text-[9px] text-amber-300/80 mt-0.5">Admin: ${h.user || 'desconocido'}</div>
+                                </div>`).join('') : '<div class="text-[11px] text-slate-500 py-2">Sin movimientos registrados para este efectivo.</div>'}
+                        </div>
+                    </div>`;
             }
         };
 
