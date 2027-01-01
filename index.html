@@ -234,17 +234,23 @@
                         <i data-lucide="shield" class="w-5 h-5 hidden"></i>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <h1 class="text-base sm:text-lg font-extrabold font-mono tracking-widest text-white">URIA 23 TRUJILLO</h1>
                             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                                 EN LÍNEA
+                            </span>
+                            <span id="headerRoleBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 uppercase">
+                                ADMIN
                             </span>
                         </div>
                         <p class="text-[10px] font-mono text-cyan-400/80 uppercase tracking-widest">Comando Nacional Antidrogas // Control de Personal</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="toggleMobileMenu()" title="Menú" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111924] hover:bg-[#182332] text-cyan-300 font-mono font-semibold text-xs uppercase tracking-wider border border-slate-700 transition">
+                        <i data-lucide="menu" class="w-4 h-4"></i>
+                    </button>
                     <button onclick="showMainView(currentMainView === 'deployment' ? 'dashboard' : 'deployment')" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 font-mono font-semibold text-xs uppercase tracking-wider border border-purple-500/40 transition">
                         <i data-lucide="globe" class="w-3.5 h-3.5"></i>
                         Mapa
@@ -272,6 +278,36 @@
                 </div>
             </header>
 
+            <!-- MENÚ DESPLEGABLE PARA MÓVILES -->
+            <div id="mobileMenuPanel" class="hidden lg:hidden bg-[#080d14] border-b border-cyan-500/30 px-4 py-3 space-y-2 no-print font-mono text-[11px] uppercase tracking-wider">
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="showMainView('dashboard'); filterByCard('Todos'); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-cyan-300 border border-slate-800">
+                        <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+                    </button>
+                    <button onclick="showMainView('deployment'); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-purple-300 border border-slate-800">
+                        <i data-lucide="globe" class="w-3.5 h-3.5"></i> Mapa
+                    </button>
+                    <button onclick="openSummaryModal(); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-amber-300 border border-slate-800">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Resumen
+                    </button>
+                    <button onclick="openHistoryModal(); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-cyan-300 border border-slate-800">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i> Novedades
+                    </button>
+                    <button id="mobileAdminUsersBtn" onclick="openUsersModal(); toggleMobileMenu()" class="hidden flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 col-span-2">
+                        <i data-lucide="user-cog" class="w-3.5 h-3.5"></i> Gestión Usuarios
+                    </button>
+                    <button onclick="exportJSON(); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-slate-300 border border-slate-800">
+                        <i data-lucide="database-backup" class="w-3.5 h-3.5"></i> Respaldo JSON
+                    </button>
+                    <button id="mobileAdminImportBtn" onclick="triggerImportJSON(); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-900 text-slate-300 border border-slate-800">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> Importar JSON
+                    </button>
+                    <button id="mobileAdminResetBtn" onclick="resetToDefaultData(); toggleMobileMenu()" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-950/40 text-rose-300 border border-rose-500/30 col-span-2 justify-center">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restaurar 30 Efectivos
+                    </button>
+                </div>
+            </div>
+
             <!-- ENCABEZADO SOLO PARA IMPRESIÓN -->
             <div class="print-only p-4 text-center border-b-2 border-slate-800 mb-4">
                 <h1 class="text-lg font-extrabold uppercase">URIA 23 TRUJILLO — Relación y Parte de Personal</h1>
@@ -297,6 +333,7 @@
                         <option value="Todos">Todas las asignaciones</option>
                         <option value="De Servicio">Solo De Servicio</option>
                         <option value="De Permiso">Solo De Permiso</option>
+                        <option value="En Curso">En Curso (Guía Canino / CNA)</option>
                         <option value="Alertas">⚠ Alertas de Permiso (≤ 2d)</option>
                         <option value="PAC Agua Viva">PAC Agua Viva</option>
                         <option value="PAC Buena Vista">PAC Buena Vista</option>
@@ -824,162 +861,55 @@
         function applyRoleUI() {
             const admin = isAdmin();
             document.getElementById('adminUsersNavBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('mobileAdminUsersBtn')?.classList.toggle('hidden', !admin);
             document.getElementById('adminRegisterBtn')?.classList.toggle('hidden', !admin);
             document.getElementById('adminImportBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('mobileAdminImportBtn')?.classList.toggle('hidden', !admin);
             document.getElementById('adminResetBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('mobileAdminResetBtn')?.classList.toggle('hidden', !admin);
             document.getElementById('dossierEditBtn')?.classList.toggle('hidden', !admin);
             document.getElementById('dossierDeleteBtn')?.classList.toggle('hidden', !admin);
+
+            const roleBadge = document.getElementById('headerRoleBadge');
+            if (roleBadge) {
+                if (admin) {
+                    roleBadge.textContent = 'ADMIN';
+                    roleBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 uppercase';
+                } else {
+                    roleBadge.textContent = 'OPERADOR · SOLO LECTURA';
+                    roleBadge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-slate-700/60 text-slate-300 border border-slate-600 uppercase';
+                }
+            }
             renderTable();
         }
 
-        const DEPLOYMENT_POINTS = [
-            { id: 'PAC Agua Viva', name: 'PAC Agua Viva', type: 'PAC', state: 'Trujillo', lat: 9.5586, lng: -70.6056 },
-            { id: 'PAC Buena Vista', name: 'PAC Buena Vista', type: 'PAC', state: 'Trujillo', lat: 9.4061, lng: -70.7208 },
-            { id: 'PAC La Vega', name: 'PAC La Vega', type: 'PAC', state: 'Trujillo', lat: 9.4200, lng: -70.6400 },
-            { id: 'Aeropuerto de Carvajal', name: 'Aeropuerto de Valera / Carvajal (SVVL)', type: 'Aeropuerto', state: 'Trujillo', lat: 9.3408, lng: -70.5842 }
-        ];
+        // Menú móvil desplegable
+        window.toggleMobileMenu = function() {
+            document.getElementById('mobileMenuPanel')?.classList.toggle('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
 
-        const RANK_ORDER = { 'SM1': 1, 'SM2': 2, 'SM3': 3, 'S1': 4, 'S2': 5 };
-
-        const DEFAULT_PERSONNEL = [
-            { id: 'p1', rank: 'SM1', lastName: 'Freites Castillo', firstName: 'Emilio', cedula: 'V-14.483.146', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p2', rank: 'SM1', lastName: 'Piñeros Buitrago', firstName: 'Jahnson', cedula: 'V-16.229.754', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p3', rank: 'SM2', lastName: 'Perez Suárez', firstName: 'Tilano', cedula: 'V-18.096.281', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p4', rank: 'SM2', lastName: 'Pabón Vargas', firstName: 'Luis', cedula: 'V-19.522.126', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p5', rank: 'SM2', lastName: 'Rosales Morillo', firstName: 'Xavier', cedula: 'V-20.430.164', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p6', rank: 'SM2', lastName: 'Laguna Rivas', firstName: 'Carlos', cedula: 'V-18.458.642', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p7', rank: 'SM2', lastName: 'Ortega Rivas', firstName: 'Charlis', cedula: 'V-20.516.744', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p8', rank: 'SM3', lastName: 'Pacheco Yovera', firstName: 'Greidy', cedula: 'V-27.011.711', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p9', rank: 'S1', lastName: 'Pérez Terán', firstName: 'Johan Vicente', cedula: 'V-29.541.359', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p10', rank: 'SM3', lastName: 'Villalobos Otálora', firstName: 'Roberto', cedula: 'V-25.816.912', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p11', rank: 'S1', lastName: 'Velis Ballesteros', firstName: 'Jesús', cedula: 'V-25.875.166', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p12', rank: 'S1', lastName: 'Godoy Azuaje', firstName: 'Dainer', cedula: 'V-30.437.863', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p13', rank: 'S2', lastName: 'Terán Vargas', firstName: 'Carlos', cedula: 'V-27.029.778', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p14', rank: 'S2', lastName: 'Pinto Perez', firstName: 'Ricardo', cedula: 'V-32.676.967', location: 'De Permiso', assignDate: '2026-12-01', leaveStart: '2026-12-28', leaveEnd: '2027-01-13', leaveReason: 'Permiso Navideño', notes: '' },
-            { id: 'p15', rank: 'S1', lastName: 'Hernández Parra', firstName: 'Derian', cedula: 'V-27.250.719', location: 'Aeropuerto de Carvajal', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p16', rank: 'S1', lastName: 'Barrios Caldera', firstName: 'Ever', cedula: 'V-28.465.907', location: 'Aeropuerto de Carvajal', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p17', rank: 'S2', lastName: 'Ruiz Cotua', firstName: 'Eduard', cedula: 'V-31.734.591', location: 'Aeropuerto de Carvajal', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p18', rank: 'S2', lastName: 'Salon Mavare', firstName: 'Luis Alejandro', cedula: 'V-27.350.031', location: 'Aeropuerto de Carvajal', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p19', rank: 'S2', lastName: 'Ontiveros Guerra', firstName: 'David', cedula: 'V-26.802.223', location: 'Aeropuerto de Carvajal', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p20', rank: 'SM3', lastName: 'Jaimes Esteves', firstName: 'Javier', cedula: 'V-19.926.093', location: 'PAC Agua Viva', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p21', rank: 'SM3', lastName: 'Cuicas Primera', firstName: 'Yenifer', cedula: 'V-20.456.976', location: 'PAC Agua Viva', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p22', rank: 'S1', lastName: 'Hidalgo Cabezas', firstName: 'Luis', cedula: 'V-26.451.197', location: 'PAC Agua Viva', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p23', rank: 'S2', lastName: 'Perdomo Nahar', firstName: 'Jose Alfredo', cedula: 'V-31.621.936', location: 'PAC Agua Viva', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p24', rank: 'SM3', lastName: 'Rivas Molina', firstName: 'Rafael', cedula: 'V-20.832.964', location: 'PAC La Vega', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p25', rank: 'S2', lastName: 'Ballesteros Perdomo', firstName: 'Tomás', cedula: 'V-26.056.006', location: 'PAC La Vega', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p26', rank: 'SM2', lastName: 'Cuero Ayala', firstName: 'Javier', cedula: 'V-19.901.292', location: 'PAC Buena Vista', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p27', rank: 'S1', lastName: 'Rodríguez Cardoza', firstName: 'Edwin', cedula: 'V-30.664.675', location: 'PAC Buena Vista', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p28', rank: 'S2', lastName: 'Perez Carmona', firstName: 'Jhosjuan', cedula: 'V-26.610.077', location: 'PAC Buena Vista', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p29', rank: 'S2', lastName: 'García Mendoza', firstName: 'Yonathan', cedula: 'V-31.242.929', location: 'Curso Guía Canino', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' },
-            { id: 'p30', rank: 'S2', lastName: 'Sánchez Peña', firstName: 'Johan', cedula: 'V-31.102.178', location: 'Curso Guía Canino', assignDate: '2026-12-15', leaveStart: '', leaveEnd: '', leaveReason: '', notes: '' }
-        ];
-
-        // Reloj en vivo
-        function updateClock() {
-            const el = document.getElementById('topClockDate');
-            if (!el) return;
-            const now = new Date();
-            el.textContent = now.toLocaleString('es-VE', {
-                weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
-                hour: '2-digit', minute: '2-digit', second: '2-digit'
-            }).toUpperCase();
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
-
-        // Inicializar Firebase
-        try {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
-        } catch (err) {
-            console.error('Error iniciando Firebase:', err);
-        }
-
-        // Observar estado de autenticación
-        if (auth) {
-            onAuthStateChanged(auth, async (user) => {
-                currentUser = user;
-                if (user) {
-                    subscribeData();
-                    document.getElementById('loginOverlay')?.classList.add('hidden');
-                } else {
-                    if (unsubPersonnel) unsubPersonnel();
-                    if (unsubUsers) unsubUsers();
-                    if (unsubHistory) unsubHistory();
-                    document.getElementById('loginOverlay')?.classList.remove('hidden');
-                    document.getElementById('adminUsersNavBtn')?.classList.add('hidden');
-                }
-                if (window.lucide) lucide.createIcons();
+        // Notificaciones visuales (Toast)
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const styles = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                info: 'bg-cyan-950/95 border-cyan-500/50 text-cyan-200',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl border shadow-2xl font-mono text-xs backdrop-blur-md transition-all duration-300 opacity-0 translate-y-2 ${styles[type] || styles.success}`;
+            el.textContent = message;
+            container.appendChild(el);
+            requestAnimationFrame(() => {
+                el.classList.remove('opacity-0', 'translate-y-2');
             });
-        }
-
-        function subscribeData() {
-            if (!db || !currentUser) return;
-            const pCol = collection(db, 'artifacts', appId, 'public', 'data', 'personnel');
-            unsubPersonnel = onSnapshot(pCol, (snap) => {
-                if (snap.empty) {
-                    personnelList = [...DEFAULT_PERSONNEL];
-                } else {
-                    personnelList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                }
-                renderKPIs();
-                renderTable();
-                if (currentMainView === 'deployment') renderDeploymentView();
-            }, (err) => console.error('Error leyendo personal:', err));
-
-            const uCol = collection(db, 'artifacts', appId, 'public', 'data', 'users');
-            unsubUsers = onSnapshot(uCol, (snap) => {
-                usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                const email = (currentUser?.email || '').toLowerCase();
-                currentUserProfile = usersList.find(u => (u.email || '').toLowerCase() === email) || null;
-                if (currentUserProfile?.status === 'suspended') {
-                    handleLogout();
-                    return;
-                }
-                if (currentUserProfile?.mustChangePassword) {
-                    document.getElementById('forcePasswordModal')?.classList.remove('hidden');
-                }
-                applyRoleUI();
-                renderUsersTable();
-            }, (err) => console.error('Error leyendo usuarios:', err));
-
-            const hCol = collection(db, 'artifacts', appId, 'public', 'data', 'history');
-            unsubHistory = onSnapshot(hCol, (snap) => {
-                historyList = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-                    .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''));
-                renderHistory();
-            }, (err) => console.error('Error leyendo historial:', err));
-        }
-
-        async function logHistory(action, detail) {
-            if (!db || !currentUser) return;
-            const id = 'h_' + Date.now();
-            try {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'history', id), {
-                    action,
-                    detail,
-                    user: currentUser.email || 'admin',
-                    timestamp: new Date().toISOString()
-                });
-            } catch (e) { console.error(e); }
-        }
-
-        // Inicio de sesión con Firebase Auth
-        window.handleLogin = async function(e) {
-            e.preventDefault();
-            const email = document.getElementById('loginUser')?.value.trim();
-            const pass = document.getElementById('loginPass')?.value || '';
-            const errEl = document.getElementById('loginError');
-            if (errEl) errEl.classList.add('hidden');
-            try {
-                await signInWithEmailAndPassword(auth, email, pass);
-            } catch (err) {
-                if (errEl) {
-                    errEl.textContent = 'Credenciales inválidas o cuenta no registrada en Firebase.';
-                    errEl.classList.remove('hidden');
-                }
-            }
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
         };
 
         window.handleLogout = async function() {
@@ -1031,9 +961,10 @@
             const c = document.getElementById('kpiContainer');
             if (!c) return;
             const total = personnelList.length;
-            // Excluir a Curso Guía Canino tanto de De Permiso como de De Servicio
+            const isCourseLoc = (loc) => loc === 'Curso Guía Canino' || loc === 'Curso CNA';
             const onLeave = personnelList.filter(p => p.location === 'De Permiso').length;
-            const active = personnelList.filter(p => p.location !== 'De Permiso' && p.location !== 'Curso Guía Canino').length;
+            const onCourse = personnelList.filter(p => isCourseLoc(p.location)).length;
+            const active = personnelList.filter(p => p.location !== 'De Permiso' && !isCourseLoc(p.location)).length;
             const count = (loc) => personnelList.filter(p => p.location === loc).length;
             const cards = [
                 { label: 'Total', value: total, filter: 'Todos', color: 'border-rose-500', orb: 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.6)]' },
@@ -1043,7 +974,7 @@
                 { label: 'Buena Vista', value: count('PAC Buena Vista'), filter: 'PAC Buena Vista', color: 'border-blue-500', orb: 'bg-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.6)]' },
                 { label: 'La Vega', value: count('PAC La Vega'), filter: 'PAC La Vega', color: 'border-indigo-500', orb: 'bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.6)]' },
                 { label: 'Aeropuerto', value: count('Aeropuerto de Carvajal'), filter: 'Aeropuerto de Carvajal', color: 'border-purple-500', orb: 'bg-purple-400 shadow-[0_0_12px_rgba(192,132,252,0.6)]' },
-                { label: 'Guía Canino', value: count('Curso Guía Canino'), filter: 'Curso Guía Canino', color: 'border-slate-500', orb: 'bg-slate-400' }
+                { label: 'En Curso', value: onCourse, filter: 'En Curso', color: 'border-sky-500', orb: 'bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.6)]' }
             ];
             c.innerHTML = cards.map(k => `
                 <button onclick="filterByCard('${k.filter}')" class="bg-[#0e151f] border border-slate-800 border-l-4 ${k.color} rounded-xl p-3 flex items-center gap-2.5 hover:bg-[#131d2b] transition text-left">
@@ -1228,8 +1159,10 @@
                 const matchQ = !q || `${p.rank} ${p.lastName} ${p.firstName} ${p.cedula} ${p.location}`.toLowerCase().includes(q);
                 const matchRank = rankF === 'Todos' || p.rank === rankF;
                 let matchLoc = true;
-                if (locF === 'De Servicio') matchLoc = p.location !== 'De Permiso' && p.location !== 'Curso Guía Canino';
+                const isCourse = p.location === 'Curso Guía Canino' || p.location === 'Curso CNA';
+                if (locF === 'De Servicio') matchLoc = p.location !== 'De Permiso' && !isCourse;
                 else if (locF === 'De Permiso') matchLoc = p.location === 'De Permiso';
+                else if (locF === 'En Curso') matchLoc = isCourse;
                 else if (locF === 'Alertas') {
                     const left = daysUntil(p.leaveEnd);
                     matchLoc = p.location === 'De Permiso' && left !== null && left <= 2;
@@ -1436,7 +1369,17 @@
             };
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id), data);
             await logHistory(document.getElementById('editId').value ? 'Edición' : 'Registro', `${data.rank} ${data.lastName}, ${data.firstName} -> ${data.location}`);
+            showToast(document.getElementById('editId').value ? '✅ Registro actualizado en la nube' : '✅ Efectivo registrado en la nube');
             closeModal();
+        };
+
+        window.quickReassign = async (id, newLoc) => {
+            if (!isAdmin()) return;
+            const p = personnelList.find(x => x.id === id);
+            if (!p) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id), { ...p, location: newLoc });
+            await logHistory('Reasignación', `${p.rank} ${p.lastName} movido a ${newLoc}`);
+            showToast(`✅ ${p.rank}. ${p.lastName} movido a ${newLoc}`, 'info');
         };
 
         window.quickReassign = async (id, newLoc) => {
@@ -1486,6 +1429,7 @@
             };
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id), updated);
             await logHistory('Permiso', `${p.rank} ${p.lastName} (${updated.leaveReason})`);
+            showToast(`✅ Permiso asignado a ${p.rank}. ${p.lastName}`, 'warning');
             closeLeaveModal();
         };
 
@@ -1510,6 +1454,7 @@
                 leaveStart: '', leaveEnd: '', leaveReason: ''
             });
             await logHistory('Reincorporación', `${p.rank} ${p.lastName} -> ${newLoc}`);
+            showToast(`✅ ${p.rank}. ${p.lastName} reincorporado a ${newLoc}`);
             closeReturnModal();
         };
 
@@ -1522,6 +1467,7 @@
             confirmCallback = async () => {
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id));
                 await logHistory('Eliminación', `${p.rank} ${p.lastName}, ${p.firstName}`);
+                showToast(`🗑️ Registro eliminado: ${p.rank}. ${p.lastName}`, 'error');
             };
             document.getElementById('confirmModal').classList.remove('hidden');
         };
@@ -1876,13 +1822,24 @@
             for (const p of data) {
                 if (p.id) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
             }
+            showToast(`✅ ${data.length} registros importados correctamente`);
         };
-        window.resetToDefaultData = async () => {
+        window.resetToDefaultData = () => {
             if (!isAdmin()) return;
-            for (const p of DEFAULT_PERSONNEL) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
-            }
+            document.getElementById('confirmTitle').textContent = 'Restaurar Lista Oficial (30)';
+            document.getElementById('confirmMessage').textContent = '¿Estás seguro de que deseas sobrescribir los 30 efectivos oficiales (p1 a p30) con los datos iniciales? Esta acción no se puede deshacer.';
+            confirmCallback = async () => {
+                for (const p of DEFAULT_PERSONNEL) {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
+                }
+                await logHistory('Restauración', 'Se restauró la lista oficial de 30 efectivos.');
+                showToast('✅ Lista oficial de 30 efectivos restaurada', 'info');
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
         };
     </script>
+
+    <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none no-print"></div>
 </body>
 </html>
