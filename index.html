@@ -69,6 +69,39 @@
 </head>
 <body class="text-slate-200 min-h-screen flex flex-col">
 
+    <!-- PANTALLA DE INICIO DE SESIÓN -->
+    <div id="loginOverlay" class="fixed inset-0 z-50 bg-[#05090f] flex items-center justify-center p-4 no-print" style="background-image: linear-gradient(to right, rgba(0, 210, 255, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(0, 210, 255, 0.04) 1px, transparent 1px); background-size: 28px 28px;">
+        <div class="w-full max-w-sm bg-[#0c131d] border border-cyan-500/30 rounded-2xl shadow-[0_0_40px_rgba(0,210,255,0.12)] overflow-hidden">
+            <div class="bg-[#041d24] border-b border-cyan-500/40 px-5 py-2 text-center text-[10px] font-mono tracking-widest text-cyan-300 uppercase">
+                ACCESO RESTRINGIDO // URIA-23 TRUJILLO
+            </div>
+            <div class="p-6">
+                <div class="flex flex-col items-center text-center mb-6">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500/20 to-cyan-500/10 border border-amber-400/50 flex items-center justify-center text-amber-400 shadow-[0_0_20px_rgba(245,184,46,0.2)] mb-3">
+                        <i data-lucide="shield-lock" class="w-8 h-8"></i>
+                    </div>
+                    <h2 class="text-base font-extrabold font-mono tracking-widest text-white uppercase">URIA 23 TRUJILLO</h2>
+                    <p class="text-[11px] font-mono text-cyan-400/80 mt-1">Sistema de Control de Personal</p>
+                </div>
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Usuario</label>
+                        <input id="loginUser" type="text" required autocomplete="username" placeholder="admin" class="w-full px-3 py-2.5 rounded-lg bg-[#070b11] border border-slate-700 text-slate-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">Contraseña</label>
+                        <input id="loginPass" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-lg bg-[#070b11] border border-slate-700 text-slate-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400 focus:border-cyan-400">
+                    </div>
+                    <p id="loginError" class="hidden text-xs font-mono text-rose-400 text-center bg-rose-950/50 border border-rose-500/30 rounded-lg py-2 px-3">Usuario o contraseña incorrectos</p>
+                    <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-[#061018] font-mono font-bold text-xs uppercase tracking-widest shadow-[0_0_15px_rgba(0,210,255,0.25)] transition">
+                        Ingresar al Sistema
+                    </button>
+                </form>
+                <p class="text-[10px] font-mono text-slate-500 text-center mt-4">Usuario por defecto: <span class="text-slate-300">admin</span> • Clave: <span class="text-slate-300">uria23</span></p>
+            </div>
+        </div>
+    </div>
+
     <!-- FRANJA SUPERIOR DE CLASIFICACIÓN -->
     <div class="bg-[#041d24] border-b border-cyan-500/40 px-4 py-1 flex items-center justify-between text-[10px] font-mono tracking-widest text-cyan-300 uppercase no-print">
         <span>RESTRINGIDO // URIA-23 // SISTEMA DE GESTIÓN DE PERSONAL</span>
@@ -172,6 +205,10 @@
                         <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
                         Resumen
                     </button>
+                    <button onclick="handleLogout()" title="Cerrar Sesión" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111924] hover:bg-rose-950/70 text-rose-300 font-mono font-semibold text-xs uppercase tracking-wider border border-rose-500/40 transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        Salir
+                    </button>
                 </div>
             </header>
 
@@ -207,6 +244,11 @@
                     </select>
                     <select id="rankFilter" onchange="renderTable()" class="px-3 py-2 rounded-lg bg-[#070b11] border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400">
                         <option value="Todos">Todas las jerarquías</option>
+                    </select>
+                    <select id="sortSelect" onchange="renderTable()" class="px-3 py-2 rounded-lg bg-[#070b11] border border-cyan-500/40 text-cyan-300 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400">
+                        <option value="rank">Ordenar: Jerarquía (SM1 → S2)</option>
+                        <option value="name">Ordenar: Apellido (A → Z)</option>
+                        <option value="location">Ordenar: Ubicación</option>
                     </select>
                     <button onclick="clearFilters()" class="px-3 py-2 rounded-lg text-xs font-mono uppercase tracking-wider font-semibold text-slate-300 hover:text-cyan-300 hover:bg-slate-800 border border-slate-700 transition">
                         Limpiar
@@ -471,6 +513,30 @@
             'Curso Guía Canino'
         ];
 
+        const RANK_ORDER = { 'SM1': 1, 'SM2': 2, 'SM3': 3, 'S1': 4, 'S2': 5 };
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('loginUser').value.trim().toLowerCase();
+            const pass = document.getElementById('loginPass').value;
+            const err = document.getElementById('loginError');
+            if (user === 'admin' && pass === 'uria23') {
+                sessionStorage.setItem('uria23_auth', '1');
+                document.getElementById('loginOverlay').classList.add('hidden');
+                err.classList.add('hidden');
+                showToast('Sesión iniciada correctamente');
+            } else {
+                err.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('uria23_auth');
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginOverlay').classList.remove('hidden');
+        }
+
         function getRelativeDate(offsetDays = 0) {
             const d = new Date();
             d.setDate(d.getDate() + offsetDays);
@@ -705,6 +771,7 @@
             const q = document.getElementById('searchInput').value.trim().toLowerCase();
             const loc = document.getElementById('locationFilter').value;
             const rank = document.getElementById('rankFilter').value;
+            const sortBy = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : 'rank';
 
             const filtered = personnelList.filter(p => {
                 const matchText = !q || `${p.rank} ${p.lastName} ${p.firstName} ${p.cedula} ${p.location}`.toLowerCase().includes(q);
@@ -713,6 +780,21 @@
                 else if (loc !== 'Todos') matchLoc = p.location === loc;
                 const matchRank = rank === 'Todos' || p.rank === rank;
                 return matchText && matchLoc && matchRank;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortBy === 'rank') {
+                    const rA = RANK_ORDER[a.rank] || 99;
+                    const rB = RANK_ORDER[b.rank] || 99;
+                    if (rA !== rB) return rA - rB;
+                    return (a.lastName || '').localeCompare(b.lastName || '');
+                }
+                if (sortBy === 'location') {
+                    const locCmp = (a.location || '').localeCompare(b.location || '');
+                    if (locCmp !== 0) return locCmp;
+                    return (a.lastName || '').localeCompare(b.lastName || '');
+                }
+                return (a.lastName || '').localeCompare(b.lastName || '');
             });
 
             document.getElementById('tableCount').textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
@@ -786,6 +868,7 @@
             document.getElementById('searchInput').value = '';
             document.getElementById('locationFilter').value = 'Todos';
             document.getElementById('rankFilter').value = 'Todos';
+            if (document.getElementById('sortSelect')) document.getElementById('sortSelect').value = 'rank';
             renderTable();
         }
 
@@ -1210,6 +1293,8 @@
         }
 
         Object.assign(window, {
+            handleLogin,
+            handleLogout,
             exportCSV,
             printReport,
             openSummaryModal,
@@ -1236,7 +1321,13 @@
             closeConfirmModal
         });
 
-        window.onload = initCloudSync;
+        window.onload = function() {
+            if (sessionStorage.getItem('uria23_auth') === '1') {
+                document.getElementById('loginOverlay').classList.add('hidden');
+            }
+            lucide.createIcons();
+            initCloudSync();
+        };
     </script>
 </body>
 </html>
