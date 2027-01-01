@@ -1447,11 +1447,16 @@
 
         window.openSummaryModal = () => {
             const c = document.getElementById('summaryContent');
+            const sortByRank = (a, b) => {
+                const ra = RANK_ORDER[a.rank] || 99, rb = RANK_ORDER[b.rank] || 99;
+                if (ra !== rb) return ra - rb;
+                return (a.lastName || '').localeCompare(b.lastName || '');
+            };
             const total = personnelList.length;
-            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso');
+            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso').sort(sortByRank);
             const onCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
             const onDuty = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
-            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso'];
+            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso','Sin asignar'];
             const todayStr = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
             c.innerHTML = `
                 <div class="text-center border-b border-slate-800 pb-3">
@@ -1465,17 +1470,26 @@
                     <div class="bg-[#070b11] border border-amber-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-amber-300">${onLeaveList.length}</div><div class="text-[10px] text-slate-400 uppercase">De Permiso</div></div>
                     <div class="bg-[#070b11] border border-blue-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-blue-300">${onCourse}</div><div class="text-[10px] text-slate-400 uppercase">En Curso</div></div>
                 </div>
-                <div>
-                    <div class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest mb-2">Distribución por Ubicación</div>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono">
-                        ${locs.map(l => `<div class="bg-[#070b11] border border-slate-800 p-2.5 rounded-lg flex items-center justify-between"><span class="text-[10px] text-slate-300">${l}</span><span class="text-sm font-bold text-cyan-300">${personnelList.filter(p=>p.location===l).length}</span></div>`).join('')}
-                    </div>
-                </div>
-                <div>
-                    <div class="text-[10px] font-mono text-amber-400 uppercase tracking-widest mb-2">Personal De Permiso (${onLeaveList.length})</div>
-                    <div class="max-h-40 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800 text-xs font-mono">
-                        ${onLeaveList.map(p => `<div class="px-3 py-1.5 flex justify-between gap-2 bg-[#070b11]"><span class="text-slate-200">${p.rank}. ${p.lastName}, ${p.firstName}</span><span class="text-amber-300 shrink-0">${p.leaveEnd ? 'Retorna: ' + p.leaveEnd : 'Sin fecha'}</span></div>`).join('') || '<div class="px-3 py-2 text-slate-500 text-center">Sin personal de permiso</div>'}
-                    </div>
+                <div class="space-y-3">
+                    <div class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest">Personal por Asignación (Nombre y Cédula)</div>
+                    ${locs.map(l => {
+                        const group = personnelList.filter(p => p.location === l).sort(sortByRank);
+                        if (!group.length) return '';
+                        const isLeave = l === 'De Permiso';
+                        const accent = isLeave ? 'text-amber-400 border-amber-500/40' : 'text-cyan-300 border-slate-800';
+                        return `<div class="bg-[#070b11] border ${accent} rounded-lg overflow-hidden font-mono">
+                            <div class="px-3 py-2 bg-[#0c131d] border-b border-slate-800 flex items-center justify-between">
+                                <span class="text-xs font-bold uppercase">${l}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-white">${group.length}</span>
+                            </div>
+                            <div class="divide-y divide-slate-800/70 text-xs">
+                                ${group.map((p, idx) => `<div class="px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+                                    <span class="text-slate-200">${idx + 1}.- <b class="text-cyan-300">${p.rank}.</b> ${p.lastName}, ${p.firstName}</span>
+                                    <span class="text-slate-400 shrink-0">${p.cedula}${isLeave && p.leaveEnd ? ` · <span class="text-amber-300">Retorna: ${p.leaveEnd}</span>` : ''}</span>
+                                </div>`).join('')}
+                            </div>
+                        </div>`;
+                    }).join('')}
                 </div>
                 <div class="grid grid-cols-2 gap-8 pt-6 border-t border-slate-800 text-center font-mono text-[10px] text-slate-400">
                     <div><div class="border-t border-slate-600 pt-1.5 mt-6">Elaborado por / Jefe de Personal</div></div>
