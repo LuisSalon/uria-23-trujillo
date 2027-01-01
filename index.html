@@ -1271,6 +1271,436 @@
                 showToast('Error al reincorporar: ' + (err.code || err.message), 'error');
             }
         };
+
+        // Modales rápidos de Permiso y Reincorporación
+        window.openLeaveModal = (id) => {
+            if (!isAdmin()) return;
+            const p = personnelList.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('quickLeaveId').value = id;
+            document.getElementById('quickLeavePersonName').textContent = `${p.rank}. ${p.lastName}, ${p.firstName}`;
+            document.getElementById('quickLeaveStart').value = new Date().toISOString().slice(0, 10);
+            document.getElementById('quickLeaveEnd').value = '';
+            document.getElementById('quickLeaveReason').value = 'Operacional';
+            document.getElementById('specialLeaveDetail').value = '';
+            toggleSpecialLeaveReason();
+            document.getElementById('giveLeaveModal').classList.remove('hidden');
+        };
+        window.closeLeaveModal = () => document.getElementById('giveLeaveModal').classList.add('hidden');
+
+        window.openReturnModal = (id) => {
+            if (!isAdmin()) return;
+            const p = personnelList.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('returnPersonId').value = id;
+            document.getElementById('returnPersonName').textContent = `${p.rank}. ${p.lastName}, ${p.firstName}`;
+            document.getElementById('returnServiceModal').classList.remove('hidden');
+        };
+        window.closeReturnModal = () => document.getElementById('returnServiceModal').classList.add('hidden');
+
+        // Confirmación y Eliminación
+        window.confirmDelete = (id) => {
+            if (!isAdmin()) return;
+            const p = personnelList.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('confirmTitle').textContent = 'Eliminar Registro';
+            document.getElementById('confirmMessage').textContent = `¿Seguro que deseas eliminar a ${p.rank}. ${p.lastName}, ${p.firstName}?`;
+            confirmCallback = async () => {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id));
+                    await logHistory('Eliminación', `${p.rank} ${p.lastName}, ${p.firstName}`);
+                    showToast('Registro eliminado');
+                } catch (err) {
+                    showToast('Error al eliminar: ' + (err.code || err.message), 'error');
+                }
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+        window.confirmResetDefault = () => {
+            if (!isAdmin()) return;
+            document.getElementById('confirmTitle').textContent = 'Restaurar Lista Oficial (30)';
+            document.getElementById('confirmMessage').textContent = '¿Seguro que deseas restaurar los 30 registros oficiales por defecto? Esto sobrescribirá los IDs p1 a p30.';
+            confirmCallback = async () => {
+                try {
+                    for (const p of DEFAULT_PERSONNEL) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
+                    }
+                    await logHistory('Restauración', 'Se restauraron los 30 efectivos oficiales.');
+                    showToast('Lista de 30 efectivos restaurada');
+                } catch (err) {
+                    showToast('Error al restaurar: ' + (err.code || err.message), 'error');
+                }
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+        window.closeConfirmModal = () => document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('confirmOkBtn')?.addEventListener('click', async () => {
+            if (confirmCallback) await confirmCallback();
+            confirmCallback = null;
+            closeConfirmModal();
+        });
+
+        // Gestión de Usuarios
+        window.openUsersModal = () => document.getElementById('usersModal').classList.remove('hidden');
+        window.closeUsersModal = () => document.getElementById('usersModal').classList.add('hidden');
+        window.createSystemUser = async (e) => {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
+            const uid = document.getElementById('newUserUid').value.trim();
+            const role = document.getElementById('newUserRole').value;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', uid), {
+                    email, role, status: 'active', mustChangePassword: false, createdAt: new Date().toISOString()
+                });
+                document.getElementById('newUserEmail').value = '';
+                document.getElementById('newUserUid').value = '';
+                showToast('Perfil de usuario guardado');
+            } catch (err) {
+                showToast('Error guardando usuario: ' + (err.code || err.message), 'error');
+            }
+        };
+        function renderUsersTable() {
+            const tb = document.getElementById('usersTableBody');
+            if (!tb) return;
+            tb.innerHTML = usersList.map(u => `
+                <tr>
+                    <td class="px-3 py-2 text-slate-200">${u.email}</td>
+                    <td class="px-3 py-2 uppercase text-[10px]">${u.role === 'admin' ? 'Admin' : 'Operador'}</td>
+                    <td class="px-3 py-2">${u.status === 'suspended' ? '<span class="text-rose-400">Suspendido</span>' : '<span class="text-emerald-400">Activo</span>'}</td>
+                    <td class="px-3 py-2 text-right space-x-2">
+                        <button onclick="toggleUserStatus('${u.id}')" class="text-amber-300 hover:underline">${u.status === 'suspended' ? 'Reactivar' : 'Suspender'}</button>
+                        <button onclick="deleteSystemUser('${u.id}')" class="text-rose-400 hover:underline">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        window.toggleUserStatus = async (id) => {
+            if (!isAdmin()) return;
+            const u = usersList.find(x => x.id === id);
+            if (!u) return;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', id), { ...u, status: u.status === 'suspended' ? 'active' : 'suspended' });
+            showToast('Estado de usuario actualizado');
+        };
+        window.deleteSystemUser = async (id) => {
+            if (!isAdmin()) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', id));
+            showToast('Usuario eliminado');
+        };
+
+        // Historial, Resumen e Impresión
+        window.openHistoryModal = () => document.getElementById('historyModal').classList.remove('hidden');
+        window.closeHistoryModal = () => document.getElementById('historyModal').classList.add('hidden');
+        function renderHistory() {
+            const el = document.getElementById('historyList');
+            if (!el) return;
+            el.innerHTML = historyList.slice(0, 50).map(h => `
+                <div class="p-2.5 rounded-lg bg-[#070b11] border border-slate-800">
+                    <div class="flex justify-between text-[10px] text-cyan-400"><span>${h.action}</span><span>${new Date(h.timestamp).toLocaleString('es-VE')}</span></div>
+                    <div class="text-slate-200 mt-1">${h.detail}</div>
+                </div>
+            `).join('') || '<div class="text-slate-500 text-center py-4">Sin movimientos registrados.</div>';
+        }
+
+        function openCleanPrintWindow(title, bodyHtml) {
+            const w = window.open('', '_blank', 'width=900,height=700');
+            if (!w) return;
+            w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${title}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; color: #0f172a; padding: 24px; line-height: 1.4; }
+                    h1, h2, h3 { margin: 0 0 6px; }
+                    .header { text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 18px; }
+                    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+                    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+                    .card { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
+                    .label { font-size: 10px; text-transform: uppercase; color: #475569; font-weight: bold; }
+                    .val { font-size: 13px; font-weight: bold; margin-top: 2px; }
+                    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+                    th { background: #f1f5f9; text-transform: uppercase; font-size: 10px; }
+                    .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; text-align: center; font-size: 11px; }
+                    .sign-line { border-top: 1px solid #0f172a; padding-top: 6px; }
+                </style></head><body>${bodyHtml}</body></html>`);
+            w.document.close();
+            w.focus();
+            setTimeout(() => w.print(), 250);
+        }
+
+        window.openSummaryModal = () => {
+            const c = document.getElementById('summaryContent');
+            const total = personnelList.length;
+            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso');
+            const onCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
+            const onDuty = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
+            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso'];
+            const todayStr = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            c.innerHTML = `
+                <div class="text-center border-b border-slate-800 pb-3">
+                    <div class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest">República Bolivariana de Venezuela // Comando Nacional Antidrogas</div>
+                    <h4 class="text-base font-extrabold font-mono text-white mt-1">PARTE DIARIO — URIA 23 TRUJILLO</h4>
+                    <div class="text-[11px] font-mono text-slate-400 capitalize mt-0.5">${todayStr}</div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                    <div class="bg-[#070b11] border border-rose-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-rose-300">${total}</div><div class="text-[10px] text-slate-400 uppercase">Total</div></div>
+                    <div class="bg-[#070b11] border border-emerald-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-emerald-300">${onDuty}</div><div class="text-[10px] text-slate-400 uppercase">De Servicio</div></div>
+                    <div class="bg-[#070b11] border border-amber-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-amber-300">${onLeaveList.length}</div><div class="text-[10px] text-slate-400 uppercase">De Permiso</div></div>
+                    <div class="bg-[#070b11] border border-blue-500/40 p-3 rounded-lg text-center"><div class="text-xl font-bold text-blue-300">${onCourse}</div><div class="text-[10px] text-slate-400 uppercase">En Curso</div></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest mb-2">Distribución por Ubicación</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono">
+                        ${locs.map(l => `<div class="bg-[#070b11] border border-slate-800 p-2.5 rounded-lg flex items-center justify-between"><span class="text-[10px] text-slate-300">${l}</span><span class="text-sm font-bold text-cyan-300">${personnelList.filter(p=>p.location===l).length}</span></div>`).join('')}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-mono text-amber-400 uppercase tracking-widest mb-2">Personal De Permiso (${onLeaveList.length})</div>
+                    <div class="max-h-40 overflow-y-auto border border-slate-800 rounded-lg divide-y divide-slate-800 text-xs font-mono">
+                        ${onLeaveList.map(p => `<div class="px-3 py-1.5 flex justify-between gap-2 bg-[#070b11]"><span class="text-slate-200">${p.rank}. ${p.lastName}, ${p.firstName}</span><span class="text-amber-300 shrink-0">${p.leaveEnd ? 'Retorna: ' + p.leaveEnd : 'Sin fecha'}</span></div>`).join('') || '<div class="px-3 py-2 text-slate-500 text-center">Sin personal de permiso</div>'}
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-8 pt-6 border-t border-slate-800 text-center font-mono text-[10px] text-slate-400">
+                    <div><div class="border-t border-slate-600 pt-1.5 mt-6">Elaborado por / Jefe de Personal</div></div>
+                    <div><div class="border-t border-slate-600 pt-1.5 mt-6">Visto Bueno / Comandante URIA-23</div></div>
+                </div>`;
+            document.getElementById('summaryModal').classList.remove('hidden');
+        };
+        window.closeSummaryModal = () => document.getElementById('summaryModal').classList.add('hidden');
+        window.printUnitSummary = () => {
+            const total = personnelList.length;
+            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso');
+            const onCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
+            const onDuty = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
+            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso'];
+            const todayStr = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            const html = `
+                <div class="header">
+                    <div style="font-size:11px;text-transform:uppercase;">República Bolivariana de Venezuela — Comando Nacional Antidrogas</div>
+                    <h2>PARTE DIARIO — URIA 23 TRUJILLO</h2>
+                    <div style="font-size:12px;color:#475569;text-transform:capitalize;">${todayStr}</div>
+                </div>
+                <div class="grid">
+                    <div class="card" style="text-align:center"><div class="label">Total Efectivos</div><div class="val" style="font-size:20px">${total}</div></div>
+                    <div class="card" style="text-align:center"><div class="label">De Servicio</div><div class="val" style="font-size:20px">${onDuty}</div></div>
+                    <div class="card" style="text-align:center"><div class="label">De Permiso</div><div class="val" style="font-size:20px">${onLeaveList.length}</div></div>
+                    <div class="card" style="text-align:center"><div class="label">En Curso</div><div class="val" style="font-size:20px">${onCourse}</div></div>
+                </div>
+                <h3>Distribución por Ubicación</h3>
+                <table><thead><tr><th>Ubicación</th><th>Cantidad</th></tr></thead><tbody>
+                    ${locs.map(l => `<tr><td>${l}</td><td><b>${personnelList.filter(p=>p.location===l).length}</b></td></tr>`).join('')}
+                </tbody></table>
+                <h3 style="margin-top:16px">Personal De Permiso (${onLeaveList.length})</h3>
+                <table><thead><tr><th>Jerarquía</th><th>Apellidos y Nombres</th><th>Cédula</th><th>Retorno</th><th>Motivo</th></tr></thead><tbody>
+                    ${onLeaveList.map(p => `<tr><td>${p.rank}</td><td>${p.lastName}, ${p.firstName}</td><td>${p.cedula}</td><td>${p.leaveEnd||'-'}</td><td>${p.leaveReason||'-'}</td></tr>`).join('') || '<tr><td colspan="5">Sin personal de permiso</td></tr>'}
+                </tbody></table>
+                <div class="signs">
+                    <div><div class="sign-line">Elaborado por / Jefe de Personal</div></div>
+                    <div><div class="sign-line">Visto Bueno / Comandante URIA-23</div></div>
+                </div>`;
+            openCleanPrintWindow('Parte Diario - URIA 23 Trujillo', html);
+        };
+        window.printReport = () => {
+            const pd = document.getElementById('printDate');
+            if (pd) pd.textContent = new Date().toLocaleString('es-VE');
+            window.print();
+        };
+
+        // Ficha / Dossier del efectivo
+        window.openDossierModal = (id) => {
+            const p = personnelList.find(x => x.id === id);
+            if (!p) return;
+            currentDossierId = id;
+            const isLeave = p.location === 'De Permiso';
+            const isCourse = COURSE_LOCATIONS.includes(p.location);
+            const admin = isAdmin();
+
+            document.getElementById('dossierFullName').textContent = `${p.lastName}, ${p.firstName}`.toUpperCase();
+            document.getElementById('dossierSubId').textContent = `${p.rank} // ${p.cedula} // ID: ${p.id}`;
+            document.getElementById('dossierQuickRank').textContent = p.rank;
+            document.getElementById('dossierQuickCedula').textContent = p.cedula;
+            document.getElementById('dossierQuickLoc').textContent = p.location;
+
+            const photoSrc = p.photoUrl || p.photoData || '';
+            const photoImg = document.getElementById('dossierPhotoImg');
+            const photoFallback = document.getElementById('dossierPhotoFallback');
+            if (photoSrc) {
+                photoImg.src = photoSrc;
+                photoImg.classList.remove('hidden');
+                photoFallback.classList.add('hidden');
+            } else {
+                photoImg.src = '';
+                photoImg.classList.add('hidden');
+                photoFallback.classList.remove('hidden');
+            }
+
+            const badge = document.getElementById('dossierStatusBadge');
+            const topSt = document.getElementById('dossierTopStatus');
+            const qSit = document.getElementById('dossierQuickSit');
+            if (isLeave) {
+                badge.textContent = 'DE PERMISO';
+                badge.className = 'px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase border border-amber-500/40 bg-amber-500/15 text-amber-300 shrink-0';
+                topSt.textContent = 'SITUACIÓN // DE PERMISO';
+                qSit.textContent = 'DE PERMISO';
+                qSit.className = 'text-amber-300 text-right';
+            } else if (isCourse) {
+                badge.textContent = 'EN CURSO';
+                badge.className = 'px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase border border-blue-500/40 bg-blue-500/15 text-blue-300 shrink-0';
+                topSt.textContent = 'SITUACIÓN // CURSO';
+                qSit.textContent = 'EN CURSO';
+                qSit.className = 'text-blue-300 text-right';
+            } else {
+                badge.textContent = 'DE SERVICIO';
+                badge.className = 'px-2.5 py-1 rounded text-[10px] font-mono font-bold uppercase border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 shrink-0';
+                topSt.textContent = 'SITUACIÓN // ACTIVO';
+                qSit.textContent = 'DE SERVICIO';
+                qSit.className = 'text-emerald-300 text-right';
+            }
+
+            const editBtn = document.getElementById('dossierEditBtn');
+            const delBtn = document.getElementById('dossierDeleteBtn');
+            editBtn.classList.toggle('hidden', !admin);
+            delBtn.classList.toggle('hidden', !admin);
+            editBtn.onclick = () => { closeDossierModal(); openModal(id); };
+            delBtn.onclick = () => { closeDossierModal(); confirmDelete(id); };
+
+            switchDossierTab('identidad');
+            document.getElementById('dossierModal').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeDossierModal = () => {
+            document.getElementById('dossierModal').classList.add('hidden');
+            currentDossierId = null;
+        };
+
+        window.switchDossierTab = (tab) => {
+            const p = personnelList.find(x => x.id === currentDossierId);
+            if (!p) return;
+            const setTabStyle = (elId, active) => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                el.className = active
+                    ? 'px-3 py-2 border-b-2 border-cyan-400 text-cyan-300 font-bold'
+                    : 'px-3 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200';
+            };
+            setTabStyle('dTabIdentidad', tab === 'identidad');
+            setTabStyle('dTabOperativo', tab === 'operativo');
+            setTabStyle('dTabPermisos', tab === 'permisos');
+
+            const box = (label, val) => `
+                <div class="bg-[#0c131d] border border-slate-800 rounded-lg p-3">
+                    <div class="text-[9px] text-slate-500 uppercase tracking-wider mb-1">${label}</div>
+                    <div class="text-xs text-slate-100 font-semibold">${val || 'SIN DATO'}</div>
+                </div>`;
+
+            const container = document.getElementById('dossierTabContent');
+            if (tab === 'identidad') {
+                container.innerHTML = `
+                    <div class="text-[10px] text-cyan-400/90 uppercase tracking-widest border-b border-slate-800 pb-1.5">I. Identificación y Filiación</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${box('Apellidos', p.lastName)}
+                        ${box('Nombres', p.firstName)}
+                        ${box('Jerarquía / Grado', p.rank)}
+                        ${box('Cédula de Identidad', p.cedula)}
+                        ${box('Teléfono', p.phone)}
+                        ${box('Fecha de Nacimiento', p.birthDate)}
+                        ${box('Tipo de Sangre', p.bloodType)}
+                        ${box('Familiar de Contacto', p.emergencyContact)}
+                        ${box('Unidad de Adscripción', 'URIA 23 Trujillo')}
+                        ${box('Nacionalidad', 'Venezolana')}
+                    </div>
+                    ${box('Dirección / Residencia', p.address)}`;
+            } else if (tab === 'operativo') {
+                const days = daysSince(p.assignDate);
+                container.innerHTML = `
+                    <div class="text-[10px] text-cyan-400/90 uppercase tracking-widest border-b border-slate-800 pb-1.5">II. Situación Operativa</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${box('Asignación Actual', p.location)}
+                        ${box('Fecha Inicio Servicio', p.assignDate || 'SIN DATO')}
+                        ${box('Tiempo en el Puesto', p.location === 'De Permiso' ? 'En disfrute de permiso' : `${days} días`)}
+                        ${box('Estatus General', p.location === 'De Permiso' ? 'DE PERMISO' : (COURSE_LOCATIONS.includes(p.location) ? 'EN CURSO' : 'DE SERVICIO'))}
+                    </div>`;
+            } else {
+                const left = daysUntil(p.leaveEnd);
+                const retText = !p.leaveEnd ? 'SIN DATO' : (left < 0 ? `Vencido hace ${Math.abs(left)}d` : (left === 0 ? 'Retorna hoy' : `Retorna en ${left}d`));
+                container.innerHTML = `
+                    <div class="text-[10px] text-cyan-400/90 uppercase tracking-widest border-b border-slate-800 pb-1.5">III. Permisos y Observaciones</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${box('Inicio de Permiso', p.leaveStart || 'SIN DATO')}
+                        ${box('Fecha de Retorno', p.leaveEnd || 'SIN DATO')}
+                        ${box('Tipo / Motivo', p.leaveReason || 'SIN DATO')}
+                        ${box('Control de Retorno', retText)}
+                    </div>
+                    ${box('Observaciones', p.notes || 'Sin observaciones registradas.')}`;
+            }
+        };
+
+        window.printDossier = () => {
+            const p = personnelList.find(x => x.id === currentDossierId);
+            if (!p) return;
+            const photoSrc = p.photoUrl || p.photoData || '';
+            const sit = p.location === 'De Permiso' ? 'DE PERMISO' : (COURSE_LOCATIONS.includes(p.location) ? 'EN CURSO' : 'DE SERVICIO');
+            const html = `
+                <div class="header">
+                    <div style="font-size:11px;text-transform:uppercase;">URIA 23 Trujillo — Comando Nacional Antidrogas</div>
+                    <h2>FICHA INDIVIDUAL DE EFECTIVO</h2>
+                </div>
+                <div style="display:flex;gap:16px;align-items:flex-start;margin-bottom:16px;">
+                    ${photoSrc ? `<img src="${photoSrc}" style="width:110px;height:135px;object-fit:cover;border:1px solid #cbd5e1;border-radius:6px;">` : ''}
+                    <div style="flex:1">
+                        <h3>${p.rank}. ${p.lastName}, ${p.firstName}</h3>
+                        <div style="font-size:12px;color:#475569;margin-bottom:8px;">Cédula: <b>${p.cedula}</b> &nbsp;|&nbsp; Estatus: <b>${sit}</b></div>
+                        <div class="grid-2">
+                            <div class="card"><div class="label">Asignación</div><div class="val">${p.location}</div></div>
+                            <div class="card"><div class="label">Inicio de Servicio</div><div class="val">${p.assignDate||'SIN DATO'}</div></div>
+                        </div>
+                    </div>
+                </div>
+                <h3>I. Identificación y Contacto</h3>
+                <div class="grid-2">
+                    <div class="card"><div class="label">Teléfono</div><div class="val">${p.phone||'SIN DATO'}</div></div>
+                    <div class="card"><div class="label">Fecha de Nacimiento</div><div class="val">${p.birthDate||'SIN DATO'}</div></div>
+                    <div class="card"><div class="label">Tipo de Sangre</div><div class="val">${p.bloodType||'SIN DATO'}</div></div>
+                    <div class="card"><div class="label">Familiar de Contacto</div><div class="val">${p.emergencyContact||'SIN DATO'}</div></div>
+                </div>
+                <div class="card" style="margin-bottom:14px"><div class="label">Dirección / Residencia</div><div class="val">${p.address||'SIN DATO'}</div></div>
+                <h3>II. Permisos y Observaciones</h3>
+                <div class="grid-2">
+                    <div class="card"><div class="label">Inicio / Retorno</div><div class="val">${p.leaveStart||'-'} / ${p.leaveEnd||'-'}</div></div>
+                    <div class="card"><div class="label">Motivo</div><div class="val">${p.leaveReason||'SIN DATO'}</div></div>
+                </div>
+                <div class="card"><div class="label">Observaciones</div><div class="val">${p.notes||'Sin observaciones registradas.'}</div></div>
+                <div class="signs">
+                    <div><div class="sign-line">Firma del Efectivo</div></div>
+                    <div><div class="sign-line">Comandante / Jefe de Personal</div></div>
+                </div>`;
+            openCleanPrintWindow(`Ficha - ${p.rank} ${p.lastName}`, html);
+        };
+
+        // Exportación / Importación CSV y JSON
+        window.exportCSV = () => {
+            const headers = ['Jerarquía','Apellidos','Nombres','Cédula','Asignación','Inicio Servicio','Desde Permiso','Hasta Permiso','Motivo'];
+            const rows = personnelList.map(p => [p.rank, p.lastName, p.firstName, p.cedula, p.location, p.assignDate||'', p.leaveStart||'', p.leaveEnd||'', p.leaveReason||''].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+            const blob = new Blob(["\uFEFF" + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'URIA23_Personal.csv'; a.click();
+        };
+        window.exportJSON = () => {
+            const blob = new Blob([JSON.stringify(personnelList, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'URIA23_Respaldo.json'; a.click();
+        };
+        window.triggerImportJSON = () => { if (isAdmin()) document.getElementById('importJsonInput').click(); };
+        window.importJSON = async (e) => {
+            if (!isAdmin()) return;
+            const file = e.target.files?.[0]; if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                for (const p of data) {
+                    if (p.id) await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
+                }
+                showToast('Respaldo JSON importado correctamente');
+            } catch (err) {
+                showToast('Error al importar JSON: ' + err.message, 'error');
+            }
+        };
     </script>
 </body>
 </html>
