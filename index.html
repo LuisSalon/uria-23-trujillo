@@ -212,12 +212,12 @@
                     <i data-lucide="database-backup" class="w-3 h-3"></i>
                     Respaldo JSON
                 </button>
-                <button onclick="triggerImportJSON()" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[10px] uppercase tracking-wider transition">
+                <button id="adminImportBtn" onclick="triggerImportJSON()" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[10px] uppercase tracking-wider transition">
                     <i data-lucide="upload" class="w-3 h-3"></i>
                     Importar JSON
                 </button>
                 <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importJSON(event)">
-                <button onclick="resetToDefaultData()" title="Restaurar lista oficial de 30 efectivos" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 font-mono text-[10px] uppercase tracking-wider transition">
+                <button id="adminResetBtn" onclick="resetToDefaultData()" title="Restaurar lista oficial de 30 efectivos" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 font-mono text-[10px] uppercase tracking-wider transition">
                     <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
                     Restaurar 30
                 </button>
@@ -249,7 +249,7 @@
                         <i data-lucide="globe" class="w-3.5 h-3.5"></i>
                         Mapa
                     </button>
-                    <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-[#061018] font-mono font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,210,255,0.25)] transition">
+                    <button id="adminRegisterBtn" onclick="openModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-[#061018] font-mono font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(0,210,255,0.25)] transition">
                         <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                         Registrar
                     </button>
@@ -819,6 +819,19 @@
         let unsubUsers = null;
         let unsubHistory = null;
 
+        const isAdmin = () => !currentUserProfile || currentUserProfile.role === 'admin';
+
+        function applyRoleUI() {
+            const admin = isAdmin();
+            document.getElementById('adminUsersNavBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('adminRegisterBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('adminImportBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('adminResetBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('dossierEditBtn')?.classList.toggle('hidden', !admin);
+            document.getElementById('dossierDeleteBtn')?.classList.toggle('hidden', !admin);
+            renderTable();
+        }
+
         const DEPLOYMENT_POINTS = [
             { id: 'PAC Agua Viva', name: 'PAC Agua Viva', type: 'PAC', state: 'Trujillo', lat: 9.5586, lng: -70.6056 },
             { id: 'PAC Buena Vista', name: 'PAC Buena Vista', type: 'PAC', state: 'Trujillo', lat: 9.4061, lng: -70.7208 },
@@ -927,14 +940,7 @@
                 if (currentUserProfile?.mustChangePassword) {
                     document.getElementById('forcePasswordModal')?.classList.remove('hidden');
                 }
-                const adminBtn = document.getElementById('adminUsersNavBtn');
-                if (adminBtn) {
-                    if (!currentUserProfile || currentUserProfile.role === 'admin') {
-                        adminBtn.classList.remove('hidden');
-                    } else {
-                        adminBtn.classList.add('hidden');
-                    }
-                }
+                applyRoleUI();
                 renderUsersTable();
             }, (err) => console.error('Error leyendo usuarios:', err));
 
@@ -1250,6 +1256,7 @@
                 return;
             }
 
+            const admin = isAdmin();
             tbody.innerHTML = list.map((p, idx) => {
                 const isLeave = p.location === 'De Permiso';
                 const days = daysSince(p.assignDate);
@@ -1260,6 +1267,19 @@
                     const txt = left === null ? 'De permiso' : (left < 0 ? `Vencido (${Math.abs(left)}d)` : (left === 0 ? 'Retorna hoy' : `Retorna en ${left}d`));
                     statusBadge = `<span class="inline-flex px-2.5 py-1 rounded-full text-[10px] font-mono font-bold border ${alertCls}">${txt}</span>`;
                 }
+                const locCell = admin
+                    ? `<select onchange="quickReassign('${p.id}', this.value)" class="px-2 py-1 rounded bg-[#070b11] border border-slate-700 text-xs font-mono text-slate-200">
+                            ${['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso','Sin asignar'].map(o => `<option value="${o}" ${p.location===o?'selected':''}>${o}</option>`).join('')}
+                        </select>`
+                    : `<span class="text-xs font-mono text-slate-200">${p.location}</span>`;
+                const actionCell = admin
+                    ? `${isLeave
+                            ? `<button onclick="openReturnModal('${p.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10px] font-bold">Reincorporar</button>`
+                            : `<button onclick="openLeaveModal('${p.id}')" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-mono text-[10px] font-bold">Dar Permiso</button>`
+                        }
+                        <button onclick="openModal('${p.id}')" class="p-1.5 text-cyan-400 hover:bg-slate-800 rounded" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="confirmDelete('${p.id}')" class="p-1.5 text-rose-400 hover:bg-slate-800 rounded" title="Eliminar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>`
+                    : `<span class="text-[10px] font-mono text-slate-500 uppercase">Solo lectura</span>`;
                 return `
                 <tr class="hover:bg-slate-800/40 transition border-b border-slate-800/70">
                     <td class="px-3 py-2.5 font-mono text-xs text-slate-500">${idx + 1}</td>
@@ -1270,20 +1290,9 @@
                         </button>
                     </td>
                     <td class="px-3 py-2.5 font-mono text-xs text-slate-300">${p.cedula}</td>
-                    <td class="px-3 py-2.5">
-                        <select onchange="quickReassign('${p.id}', this.value)" class="px-2 py-1 rounded bg-[#070b11] border border-slate-700 text-xs font-mono text-slate-200">
-                            ${['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso','Sin asignar'].map(o => `<option value="${o}" ${p.location===o?'selected':''}>${o}</option>`).join('')}
-                        </select>
-                    </td>
+                    <td class="px-3 py-2.5">${locCell}</td>
                     <td class="px-3 py-2.5">${statusBadge}</td>
-                    <td class="px-3 py-2.5 text-right whitespace-nowrap no-print space-x-1">
-                        ${isLeave
-                            ? `<button onclick="openReturnModal('${p.id}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[10px] font-bold">Reincorporar</button>`
-                            : `<button onclick="openLeaveModal('${p.id}')" class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-mono text-[10px] font-bold">Dar Permiso</button>`
-                        }
-                        <button onclick="openModal('${p.id}')" class="p-1.5 text-cyan-400 hover:bg-slate-800 rounded" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                        <button onclick="confirmDelete('${p.id}')" class="p-1.5 text-rose-400 hover:bg-slate-800 rounded" title="Eliminar"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
-                    </td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap no-print space-x-1">${actionCell}</td>
                 </tr>`;
             }).join('');
             if (window.lucide) lucide.createIcons();
@@ -1299,6 +1308,7 @@
             document.getElementById('leaveFieldsGroup').classList.toggle('hidden', v !== 'De Permiso');
         };
         window.openModal = (id = null) => {
+            if (!isAdmin()) return;
             const m = document.getElementById('personnelModal');
             document.getElementById('editId').value = id || '';
             document.getElementById('modalTitle').textContent = id ? 'Editar Personal' : 'Registrar Personal';
@@ -1400,10 +1410,10 @@
             };
             reader.readAsDataURL(file);
         };
-        window.closeModal = () => document.getElementById('personnelModal').classList.add('hidden');
 
         window.savePersonnel = async (e) => {
             e.preventDefault();
+            if (!isAdmin()) return;
             const id = document.getElementById('editId').value || ('p_' + Date.now());
             const rSel = document.getElementById('rankSelect').value;
             const data = {
@@ -1430,6 +1440,7 @@
         };
 
         window.quickReassign = async (id, newLoc) => {
+            if (!isAdmin()) return;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', id), { ...p, location: newLoc });
@@ -1437,6 +1448,7 @@
         };
 
         window.openLeaveModal = (id) => {
+            if (!isAdmin()) return;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
             document.getElementById('quickLeaveId').value = id;
@@ -1458,6 +1470,7 @@
         window.closeLeaveModal = () => document.getElementById('giveLeaveModal').classList.add('hidden');
         window.submitQuickLeave = async (e) => {
             e.preventDefault();
+            if (!isAdmin()) return;
             const id = document.getElementById('quickLeaveId').value;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
@@ -1477,6 +1490,7 @@
         };
 
         window.openReturnModal = (id) => {
+            if (!isAdmin()) return;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
             document.getElementById('returnPersonId').value = id;
@@ -1486,6 +1500,7 @@
         window.closeReturnModal = () => document.getElementById('returnServiceModal').classList.add('hidden');
         window.submitReturnService = async (e) => {
             e.preventDefault();
+            if (!isAdmin()) return;
             const id = document.getElementById('returnPersonId').value;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
@@ -1499,6 +1514,7 @@
         };
 
         window.confirmDelete = (id) => {
+            if (!isAdmin()) return;
             const p = personnelList.find(x => x.id === id);
             if (!p) return;
             document.getElementById('confirmTitle').textContent = 'Eliminar Registro';
@@ -1520,6 +1536,7 @@
         window.closeUsersModal = () => document.getElementById('usersModal').classList.add('hidden');
         window.createSystemUser = async (e) => {
             e.preventDefault();
+            if (!isAdmin()) return;
             const email = document.getElementById('newUserEmail').value.trim().toLowerCase();
             const role = document.getElementById('newUserRole').value;
             const id = 'u_' + Date.now();
@@ -1545,11 +1562,13 @@
             `).join('');
         }
         window.toggleUserStatus = async (id) => {
+            if (!isAdmin()) return;
             const u = usersList.find(x => x.id === id);
             if (!u) return;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', id), { ...u, status: u.status === 'suspended' ? 'active' : 'suspended' });
         };
         window.deleteSystemUser = async (id) => {
+            if (!isAdmin()) return;
             await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', id));
         };
 
@@ -1846,8 +1865,12 @@
             const blob = new Blob([JSON.stringify(personnelList, null, 2)], { type: 'application/json' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'URIA23_Respaldo.json'; a.click();
         };
-        window.triggerImportJSON = () => document.getElementById('importJsonInput').click();
+        window.triggerImportJSON = () => {
+            if (!isAdmin()) return;
+            document.getElementById('importJsonInput').click();
+        };
         window.importJSON = async (e) => {
+            if (!isAdmin()) return;
             const file = e.target.files?.[0]; if (!file) return;
             const data = JSON.parse(await file.text());
             for (const p of data) {
@@ -1855,6 +1878,7 @@
             }
         };
         window.resetToDefaultData = async () => {
+            if (!isAdmin()) return;
             for (const p of DEFAULT_PERSONNEL) {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'personnel', p.id), p);
             }
