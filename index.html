@@ -73,6 +73,7 @@
         .print-only { display: none; }
         /* Estilo táctico oscuro para Leaflet */
         .leaflet-container { background: #070b11 !important; font-family: 'JetBrains Mono', monospace !important; }
+        .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) grayscale(35%); }
         .leaflet-popup-content-wrapper { background: #0c131d !important; color: #e2e8f0 !important; border: 1px solid rgba(0, 210, 255, 0.4) !important; border-radius: 10px !important; }
         .leaflet-popup-tip { background: #0c131d !important; }
         .tactical-pin {
@@ -1069,9 +1070,9 @@
         function initDeployMap() {
             if (deployMap || typeof L === 'undefined') return;
             deployMap = L.map('deployMap', { zoomControl: true }).setView([9.43, -70.64], 10);
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; OpenStreetMap &copy; CARTO',
-                maxZoom: 18
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap',
+                maxZoom: 19
             }).addTo(deployMap);
             deployMarkersLayer = L.layerGroup().addTo(deployMap);
         }
