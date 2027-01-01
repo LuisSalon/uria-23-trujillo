@@ -1573,12 +1573,35 @@
             ta.remove();
         };
         window.printUnitSummary = () => {
+            const sortByRank = (a, b) => {
+                const ra = RANK_ORDER[a.rank] || 99, rb = RANK_ORDER[b.rank] || 99;
+                if (ra !== rb) return ra - rb;
+                return (a.lastName || '').localeCompare(b.lastName || '');
+            };
             const total = personnelList.length;
-            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso');
+            const onLeaveList = personnelList.filter(p => p.location === 'De Permiso').sort(sortByRank);
             const onCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
             const onDuty = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
-            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso'];
+            const locs = ['PAC Agua Viva','PAC Buena Vista','PAC La Vega','Aeropuerto de Carvajal','Curso Guía Canino','Curso CNA','Comisión','De Permiso','Sin asignar'];
             const todayStr = new Date().toLocaleDateString('es-VE', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+            const detailedSections = locs.map(loc => {
+                const group = personnelList.filter(p => p.location === loc).sort(sortByRank);
+                if (!group.length) return '';
+                if (loc === 'De Permiso') {
+                    return `
+                        <h3 style="margin-top:16px">${loc} (${group.length})</h3>
+                        <table><thead><tr><th style="width:32px">#</th><th>Jerarquía</th><th>Apellidos y Nombres</th><th>Cédula</th><th>Desde / Hasta</th><th>Motivo</th></tr></thead><tbody>
+                            ${group.map((p, idx) => `<tr><td>${idx + 1}</td><td>${p.rank}</td><td>${p.lastName}, ${p.firstName}</td><td>${p.cedula}</td><td>${p.leaveStart ? formatMilitaryDate(p.leaveStart) : '-'} / ${p.leaveEnd ? formatMilitaryDate(p.leaveEnd) : '-'}</td><td>${p.leaveReason||'-'}</td></tr>`).join('')}
+                        </tbody></table>`;
+                }
+                return `
+                    <h3 style="margin-top:16px">${loc} (${group.length})</h3>
+                    <table><thead><tr><th style="width:32px">#</th><th>Jerarquía</th><th>Apellidos y Nombres</th><th>Cédula</th><th>Inicio de Servicio</th></tr></thead><tbody>
+                        ${group.map((p, idx) => `<tr><td>${idx + 1}</td><td>${p.rank}</td><td>${p.lastName}, ${p.firstName}</td><td>${p.cedula}</td><td>${p.assignDate || '-'}</td></tr>`).join('')}
+                    </tbody></table>`;
+            }).join('');
+
             const html = `
                 <div class="header">
                     <div style="font-size:11px;text-transform:uppercase;">República Bolivariana de Venezuela — Comando Nacional Antidrogas</div>
@@ -1591,14 +1614,11 @@
                     <div class="card" style="text-align:center"><div class="label">De Permiso</div><div class="val" style="font-size:20px">${onLeaveList.length}</div></div>
                     <div class="card" style="text-align:center"><div class="label">En Curso</div><div class="val" style="font-size:20px">${onCourse}</div></div>
                 </div>
-                <h3>Distribución por Ubicación</h3>
+                <h3>Resumen Numérico por Ubicación</h3>
                 <table><thead><tr><th>Ubicación</th><th>Cantidad</th></tr></thead><tbody>
-                    ${locs.map(l => `<tr><td>${l}</td><td><b>${personnelList.filter(p=>p.location===l).length}</b></td></tr>`).join('')}
+                    ${locs.filter(l => personnelList.some(p => p.location === l)).map(l => `<tr><td>${l}</td><td><b>${personnelList.filter(p=>p.location===l).length}</b></td></tr>`).join('')}
                 </tbody></table>
-                <h3 style="margin-top:16px">Personal De Permiso (${onLeaveList.length})</h3>
-                <table><thead><tr><th>Jerarquía</th><th>Apellidos y Nombres</th><th>Cédula</th><th>Retorno</th><th>Motivo</th></tr></thead><tbody>
-                    ${onLeaveList.map(p => `<tr><td>${p.rank}</td><td>${p.lastName}, ${p.firstName}</td><td>${p.cedula}</td><td>${p.leaveEnd||'-'}</td><td>${p.leaveReason||'-'}</td></tr>`).join('') || '<tr><td colspan="5">Sin personal de permiso</td></tr>'}
-                </tbody></table>
+                ${detailedSections}
                 <div class="signs">
                     <div><div class="sign-line">Elaborado por / Jefe de Personal</div></div>
                     <div><div class="sign-line">Visto Bueno / Comandante URIA-23</div></div>
