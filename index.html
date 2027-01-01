@@ -891,7 +891,14 @@
                 renderKPIs();
                 renderTable();
                 if (currentMainView === 'deployment') renderDeploymentView();
-            }, (err) => console.error('Error leyendo personal:', err));
+            }, (err) => {
+                console.error('Error leyendo personal:', err);
+                showToast('Error al leer personal en Firebase: ' + (err.code || err.message), 'error');
+                const tbody = document.getElementById('personnelTableBody');
+                if (tbody) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-rose-400 font-mono text-xs">Sin acceso a la base de datos (${err.code || err.message}). Verifica que tu UID (${currentUser.uid}) esté registrado en la colección <b>users</b> con <b>status: "active"</b>.</td></tr>`;
+                }
+            });
 
             unsubUsers = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
                 usersList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
