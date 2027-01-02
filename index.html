@@ -997,6 +997,134 @@
 
         function pad2(n) { return String(n).padStart(2, '0'); }
 
+        // ==========================================
+        // NAVEGACIÓN, KPIs Y VISTA DE DESPLIEGUE
+        // ==========================================
+        window.showMainView = (view) => {
+            currentMainView = view;
+            const dash = document.getElementById('dashboardView');
+            const dep = document.getElementById('deploymentView');
+            const navDash = document.getElementById('navDashboardBtn');
+            const navDep = document.getElementById('navDeployBtn');
+            if (view === 'deployment') {
+                dash?.classList.add('hidden');
+                dep?.classList.remove('hidden');
+                if (navDash) navDash.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 text-left transition';
+                if (navDep) navDep.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-purple-500/15 text-purple-300 border-l-2 border-purple-400 font-bold text-left transition';
+                renderDeploymentView();
+                setTimeout(() => { if (deployMap) deployMap.invalidateSize(); }, 120);
+            } else {
+                dep?.classList.add('hidden');
+                dash?.classList.remove('hidden');
+                if (navDash) navDash.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-cyan-500/15 text-cyan-300 border-l-2 border-cyan-400 font-bold text-left transition';
+                if (navDep) navDep.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800/60 text-left transition';
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.filterByCard = (val) => {
+            const locF = document.getElementById('locationFilter');
+            if (locF) locF.value = val;
+            renderTable();
+        };
+
+        window.clearFilters = () => {
+            const s = document.getElementById('searchInput');
+            const l = document.getElementById('locationFilter');
+            const r = document.getElementById('rankFilter');
+            const so = document.getElementById('sortSelect');
+            if (s) s.value = '';
+            if (l) l.value = 'Todos';
+            if (r) r.value = 'Todos';
+            if (so) so.value = 'rank';
+            renderTable();
+        };
+
+        function renderKPIs() {
+            const c = document.getElementById('kpiContainer');
+            if (!c) return;
+            const total = personnelList.length;
+            const onLeave = personnelList.filter(p => p.location === 'De Permiso').length;
+            const onCourse = personnelList.filter(p => COURSE_LOCATIONS.includes(p.location)).length;
+            const onDuty = personnelList.filter(p => p.location !== 'De Permiso' && !COURSE_LOCATIONS.includes(p.location)).length;
+            const aguaViva = personnelList.filter(p => p.location === 'PAC Agua Viva').length;
+            const buenaVista = personnelList.filter(p => p.location === 'PAC Buena Vista').length;
+            const laVega = personnelList.filter(p => p.location === 'PAC La Vega').length;
+            const aero = personnelList.filter(p => p.location === 'Aeropuerto de Carvajal').length;
+
+            const card = (label, val, filterVal, borderCls, textCls, dotCls) => `
+                <button onclick="showMainView('dashboard'); filterByCard('${filterVal}')" class="text-left bg-[#0e151f]/95 hover:bg-[#131d2b] border ${borderCls} rounded-xl p-3 transition shadow">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xl font-extrabold font-mono ${textCls}">${val}</span>
+                        <span class="w-2.5 h-2.5 rounded-full ${dotCls}"></span>
+                    </div>
+                    <div class="text-[9px] font-mono text-slate-400 uppercase tracking-wider mt-1 truncate">${label}</div>
+                </button>`;
+
+            c.innerHTML = [
+                card('Total', total, 'Todos', 'border-rose-500/30', 'text-rose-300', 'bg-rose-400'),
+                card('De Servicio', onDuty, 'De Servicio', 'border-emerald-500/30', 'text-emerald-300', 'bg-emerald-400'),
+                card('De Permiso', onLeave, 'De Permiso', 'border-amber-500/30', 'text-amber-300', 'bg-amber-400'),
+                card('En Curso', onCourse, 'En Curso', 'border-blue-500/30', 'text-blue-300', 'bg-blue-400'),
+                card('Agua Viva', aguaViva, 'PAC Agua Viva', 'border-cyan-500/30', 'text-cyan-300', 'bg-cyan-400'),
+                card('Buena Vista', buenaVista, 'PAC Buena Vista', 'border-cyan-500/30', 'text-cyan-300', 'bg-cyan-400'),
+                card('La Vega', laVega, 'PAC La Vega', 'border-cyan-500/30', 'text-cyan-300', 'bg-cyan-400'),
+                card('Aeropuerto', aero, 'Aeropuerto de Carvajal', 'border-purple-500/30', 'text-purple-300', 'bg-purple-400')
+            ].join('');
+        }
+
+        function renderDeploymentView() {
+            const kpiRow = document.getElementById('deployKpiRow');
+            const listEl = document.getElementById('deployPointsList');
+            const mapEl = document.getElementById('deployMap');
+            if (kpiRow) {
+                kpiRow.innerHTML = DEPLOYMENT_POINTS.map(pt => {
+                    const count = personnelList.filter(p => p.location === pt.id).length;
+                    return `<button onclick="selectDeployPoint('${pt.id}')" class="text-left bg-[#0e151f] border border-slate-800 hover:border-cyan-500/50 rounded-xl p-3 transition">
+                        <div class="text-lg font-extrabold text-cyan-300">${count}</div>
+                        <div class="text-[10px] text-slate-400 uppercase truncate">${pt.id}</div>
+                    </button>`;
+                }).join('');
+            }
+            if (listEl) {
+                listEl.innerHTML = `<div class="text-[10px] font-mono text-cyan-400 uppercase tracking-widest px-1 pb-1">Puntos Activos</div>` +
+                    DEPLOYMENT_POINTS.map(pt => {
+                        const count = personnelList.filter(p => p.location === pt.id).length;
+                        const active = selectedDeployPoint === pt.id;
+                        return `<button onclick="selectDeployPoint('${pt.id}')" class="w-full text-left p-2.5 rounded-lg border ${active ? 'bg-cyan-500/15 border-cyan-400 text-white' : 'bg-[#080d14] border-slate-800 text-slate-300 hover:border-slate-600'} font-mono transition">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold truncate">${pt.id}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-cyan-300">${count}</span>
+                            </div>
+                            <div class="text-[9px] text-slate-500 uppercase mt-0.5">${pt.type} · ${pt.state}</div>
+                        </button>`;
+                    }).join('');
+            }
+            if (mapEl && window.L) {
+                if (!deployMap) {
+                    deployMap = L.map('deployMap').setView([9.43, -70.64], 10);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(deployMap);
+                    deployMarkersLayer = L.layerGroup().addTo(deployMap);
+                }
+                deployMarkersLayer.clearLayers();
+                DEPLOYMENT_POINTS.forEach(pt => {
+                    const count = personnelList.filter(p => p.location === pt.id).length;
+                    const icon = L.divIcon({
+                        className: '',
+                        html: `<div class="tactical-pin ${pt.type === 'PAC' ? 'pin-pac' : ''}"><span class="text-[11px] font-bold">${pt.type === 'PAC' ? 'P' : '✈'}</span><span class="tactical-pin-badge">${count}</span></div>`,
+                        iconSize: [34, 34],
+                        iconAnchor: [17, 17]
+                    });
+                    const marker = L.marker([pt.lat, pt.lng], { icon }).addTo(deployMarkersLayer);
+                    marker.on('click', () => selectDeployPoint(pt.id));
+                    marker.bindPopup(`<div class="text-xs font-mono"><b>${pt.name}</b><br>${count} efectivo(s) de servicio</div>`);
+                });
+            }
+            if (selectedDeployPoint) renderDeployPointDetail(selectedDeployPoint);
+        }
+
         function renderAlertsBanner() {
             const banner = document.getElementById('alertsBanner');
             if (!banner) return;
